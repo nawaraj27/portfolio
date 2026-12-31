@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+@import '@fontsource/rozha-one/latin-400.css';
+@import '@fontsource/rozha-one/devanagari-400.css';
+@import '@fontsource/mukta/latin-400.css';
+@import '@fontsource/mukta/latin-600.css';
+@import '@fontsource/mukta/latin-700.css';
+
+@theme {
+  --color-cream: #f7f0e3;
+  --color-paper: #fdf9f1;
+  --color-sand: #eddfc6;
+  --color-orange: #f4b477;
+  --color-gold: #d99a43;
+  --color-gold-ink: #87540f;
+  --color-brown: #49372d;
+  --color-dark: #282019;
+  --color-rust: #bb4a12;
+  --font-display: 'Rozha One', 'Noto Serif Devanagari', Georgia, serif;
+  --font-sans: 'Mukta', 'Segoe UI', system-ui, sans-serif;
+}
+
+@layer base {
+html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; background: var(--color-cream); }
+body { margin: 0; color: var(--color-brown); font-family: var(--font-sans); font-size: 1.125rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; color: var(--color-dark); line-height: 1.02; text-wrap: balance; margin: 0; }
+p { text-wrap: pretty; margin: 0; }
+::selection { background: var(--color-orange); color: var(--color-dark); }
+:focus-visible { outline: 3px solid var(--color-rust); outline-offset: 3px; border-radius: 6px; }
+}
+
+/* Three layers: section backgrounds, then the character's world, then the content. Because the characters live in the middle
+   layer they can hide behind headings and cards, and can never cover text or buttons. */
+#page { position: relative; overflow: clip; }
+#world { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: clip; }
+.layer { position: absolute; inset: 0; }
+.set { position: absolute; }
+.prop { position: absolute; max-width: none; }
+.kite { animation: kite 6s ease-in-out infinite alternate; }
+@keyframes kite { from { transform: translate(-6px, 6px) rotate(-14deg); } to { transform: translate(10px, -10px) rotate(-4deg); } }
+.slot { position: absolute; inset: 0 0 auto 0; height: 100%; overflow: clip; }
+/* The actor's own box is a point at his feet; the picture hangs above it. */
+.actor { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.actor-body { position: absolute; bottom: 0; left: 0; transform-origin: 0 100%; }
+.actor img { display: block; max-width: none; translate: -50% 0; transform-origin: 50% 100%; rotate: var(--lean, 0deg); transition: rotate .5s ease-out; animation: breathe 3.6s ease-in-out infinite alternate; }
+.actor[data-pose='hello'] img { animation: sway 1s ease-in-out infinite alternate; }
+.actor[data-pose='walk'] img { animation: step .26s ease-in-out infinite alternate; }
+.actor[data-pose='run'] img { animation: step .15s ease-in-out infinite alternate; }
+.actor[data-pose='excited'] img, .actor[data-pose='celebrate'] img { animation: bounce .42s ease-in-out infinite alternate; }
+.actor[data-pose='you'] img { animation: point 1.1s ease-in-out infinite alternate; }
+.actor[data-pose='magic'] img { animation: breathe 3.6s ease-in-out infinite alternate, glow 1.8s ease-in-out infinite alternate; }
+@keyframes breathe { to { transform: scale(1.004, 1.014); } }
+@keyframes sway { from { transform: rotate(-2.4deg); } to { transform: rotate(2.4deg); } }
+@keyframes step { from { transform: rotate(-2deg); } to { transform: translateY(-3.5%) rotate(2.5deg); } }
+@keyframes bounce { to { transform: translateY(-3.5%); } }
+@keyframes point { to { transform: scale(1.035); } }
+@keyframes glow { from { filter: drop-shadow(0 0 4px rgb(255 170 80 / .25)); } to { filter: drop-shadow(0 0 16px rgb(255 160 60 / .55)); } }
+[data-motion='off'] * { animation: none !important; transition: none !important; }
+.section { position: relative; }
+.section > .backdrop { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+.section > .content { position: relative; z-index: 2; pointer-events: none; }
+.content > * { pointer-events: auto; }
+.wrap { width: min(74rem, 100% - 2.5rem); margin-inline: auto; }
+.stage { pointer-events: none; position: relative; }
+
+.hero-stage { position: absolute !important; inset: auto 0 0 0; height: clamp(14rem, 40svh, 26rem); }
+@media (max-width: 1023px) { .hero-stage { height: 13rem; } }
+.h-section { font-size: clamp(2.6rem, 6vw, 4.6rem); }
+.name { font-size: clamp(4.2rem, min(14.5vw, 21.5svh), 13rem); line-height: .82; letter-spacing: -.015em; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 3rem; padding: .55rem 1.35rem .45rem; border-radius: 999px; font-weight: 700; line-height: 1.2; text-decoration: none; cursor: pointer; border: 2px solid transparent; transition: transform .18s cubic-bezier(.2,.8,.2,1), background-color .18s, box-shadow .18s; }
+.btn:active { transform: translateY(2px); }
+.btn-main { background: var(--color-dark); color: var(--color-cream); box-shadow: 0 4px 0 var(--color-gold); }
+.btn-main:hover { background: var(--color-brown); }
+.btn-main:active { box-shadow: 0 2px 0 var(--color-gold); }
+.btn-line { border-color: currentColor; color: var(--color-dark); background: transparent; }
+.btn-line:hover { background: var(--color-orange); }
+
+.card { background: var(--color-paper); border-radius: 22px; box-shadow: 0 1px 0 #fff inset, 0 10px 30px -14px rgb(73 55 45 / .35); }
+.chip { display: inline-block; padding: .3rem .85rem .2rem; border-radius: 999px; background: var(--color-sand); color: var(--color-dark); font-weight: 600; font-size: 1rem; transition: background-color .15s, transform .15s; }
+.chip:hover { background: var(--color-orange); transform: translateY(-2px); }
+
+.hello { position: absolute; z-index: 3; animation: pop .5s cubic-bezier(.2,1.5,.4,1) both; }
+@media (max-width: 639px) { .hello::after { left: auto !important; right: 1.2rem; scale: -1 1; } }
+.hello::after { content: ''; position: absolute; left: 1.6rem; bottom: -.62rem; border: .7rem solid transparent; border-top-color: var(--color-rust); border-bottom: 0; border-left: 0; }
+@keyframes pop { from { opacity: 0; transform: scale(.6) translateY(12px); } }
+
+.details { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s cubic-bezier(.2,.8,.2,1); }
+.details[data-open='true'] { grid-template-rows: 1fr; }
+.details > div { overflow: hidden; }
+.details[data-open='false'] > div { visibility: hidden; transition: visibility 0s .35s; }
+
+.skip { position: absolute; left: 1rem; top: -5rem; z-index: 60; }
+.skip:focus { top: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
