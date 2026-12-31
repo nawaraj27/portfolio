@@ -76,7 +76,7 @@ export const experience = {
   points: ['Cleaned and validated datasets using Python and Pandas.', 'Analysed patterns and trends.', 'Prepared data summaries and visualizations.'],
 }
 
-export const education = { degree: 'Bachelor of Computer Applications (BCA)', school: 'V.S. International College', place: 'Minbhawan, Kathmandu', years: '2024–Present' }
+export const education = { degree: 'Bachelor of Computer Applications (BCA)', school: 'V.S. International College', place: 'Minbhawan, Kathmandu', years: 'Completed 2026' }
 
 export const nav = [
   { id: 'about', label: 'About' }, { id: 'agents', label: 'AI agents' }, { id: 'skills', label: 'Skills' }, { id: 'projects', label: 'Projects' }, { id: 'websites', label: 'Websites' },
