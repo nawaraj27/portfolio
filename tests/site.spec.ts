@@ -55,9 +55,13 @@ test('hello: he peeks, waves with a still body, and repeated clicks never clash'
 })
 
 test('on a slow device the wave drops frames but keeps its normal speed', async ({ page }) => {
+  // The page's clock is moved by hand, five frames a second, so the result does not depend on how fast the test machine draws.
+  await page.clock.install({ time: 0 })
   await page.addInitScript(() => { window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), 200) })
-  await ready(page); const him = page.locator('[data-actor=hero]')
-  await expect(him).toHaveAttribute('data-waving', '', { timeout: 20_000 }); await expect(him).not.toHaveAttribute('data-waving', '', { timeout: 8_000 })
+  await ready(page); await page.clock.pauseAt(60_000); const waving = () => page.locator('[data-actor=hero]').evaluate((e) => (e as HTMLElement).dataset.waving === '')
+  for (let i = 0; i < 100 && !(await waving()); i++) await page.clock.runFor(200)
+  let ms = 0; while (await waving() && ms < 20_000) { await page.clock.runFor(200); ms += 200 }
+  expect(ms).toBeGreaterThan(3000); expect(ms).toBeLessThan(5000)       // the wave is 3.8 seconds long
 })
 
 test('opening a project brings him over to inspect it', async ({ page }) => {
@@ -103,7 +107,8 @@ test('mountain landscape loads and its layers drift apart on scroll', async ({ p
 
 test('pause freezes him, play brings him back, and the choice is remembered', async ({ page }) => {
   await ready(page); await pose(page, 'hero').toBe('hello')
-  const b = page.getByTestId('motion-toggle'), frame = () => page.locator('[data-actor=hero] canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL()); await b.click(); await expect(b).toHaveAttribute('aria-pressed', 'true')
+  const b = page.getByTestId('motion-toggle'), frame = () => page.locator('[data-actor=hero] canvas').evaluate((c: HTMLCanvasElement) => { let h = 0; for (const x of c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data) h = (h * 31 + x) | 0; return h }); await b.click(); await expect(b).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(frame, { message: 'his still picture is drawn' }).not.toBe(0)
   await page.waitForTimeout(500); const a = await frame(); await page.waitForTimeout(600); expect(await frame()).toBe(a)
   await page.reload(); await page.waitForSelector('#world[data-ready]', { state: 'attached' }); await expect(b).toHaveAttribute('aria-pressed', 'true')
   await b.click(); await expect(page.locator('[data-actor=hero]')).toHaveAttribute('data-waving', '', { timeout: 15_000 })
