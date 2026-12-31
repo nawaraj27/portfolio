@@ -1,6 +1,6 @@
 # Nawaraj Gautam: developer portfolio
 
-A one-page portfolio where a character peeks from behind the name, waves, runs in, thinks about skills, codes and points at visitors. The character is Nawaraj's own character sheet, cut into 14 poses and moved in 2D. Nothing about him is redrawn.
+A one-page portfolio where a character peeks from behind the name, waves, runs in, thinks about skills, codes and points at visitors. The character is Nawaraj's own character sheet, cut into 14 poses, sharpened, and moved on joints (shoulders, elbows, wrists, hips, knees, neck, eyelids). He was not redesigned; only small hidden areas, such as cloth behind a moving arm or leg, were filled in.
 
 Built with React, TypeScript, Vite and Tailwind CSS. There is no server, database or secret key.
 
@@ -29,17 +29,22 @@ npm test
 
 | To change | Edit |
 | --- | --- |
-| Text, skills, projects, links | `src/content/portfolio.ts` |
-| Colours, spacing, small character movements | `src/styles/index.css` |
+| Text, skills, projects, phone, email, links | `src/content/portfolio.ts` |
+| Colours, spacing, type | `src/styles/index.css` |
 | What he does in each section | `src/components/world/roles.ts` |
-| Buildings, trees and other scenery | `src/components/world/Sets.tsx` |
-| How he walks, jumps and changes pose | `src/components/world/Actor.ts` |
+| AI agents walkthrough (its text) | `agentNodes` and `agentDemos` in `src/content/portfolio.ts` |
+| Mountain layers and how they move | `src/components/world/Landscape.tsx` |
+| How he waves, walks, runs and breathes | `src/components/world/motion.ts` |
+| How he changes pose, jumps and moves about | `src/components/world/Actor.ts` |
+| How the picture is bent (WebGL) | `src/components/world/Puppet.ts` |
 
-### Use larger pictures of the character
+### The artwork
 
-The poses come from one 1380 x 1140 sheet, so walking, running, jumping, celebrating and relaxing are only about 200 pixels tall and look slightly soft on high-density screens. To sharpen one, replace the file of the same name in `public/character/` with a larger transparent WebP that has the same framing and proportions. No code change is needed.
+`art/sprites/` cuts the character sheet, sharpens each pose and writes `public/character/` and `src/components/world/rig.json`. The two belong together: joint positions in `rig.json` match the exact framing of each picture, so do not swap a picture without running `build_rig.py` again.
 
-`art/sprites/` holds the scripts that cut the sheet. `art/blender/` holds the scripts that made the scenery. Neither is needed to run the site.
+`art/blender/` makes the landscape in `public/landscape/`: `landscape.py` renders it with Blender's Python package, and `finish_landscape.py` adds haze, sky colour and smaller copies for phones. Neither folder is needed to run the site.
+
+The AI agents walkthrough is a scripted example with sample data. It does not call an AI model, so it needs no key and costs nothing.
 
 ## Put it on GitHub
 
@@ -68,10 +73,14 @@ To use your own domain later, open the project in Cloudflare, choose **Custom do
 
 - **Pause character** stops all movement, and the choice is remembered.
 - Visitors whose device asks for reduced motion see still poses.
+- Without WebGL he still appears and changes pose, but his joints do not bend.
 - All text is in the page before any script runs, and he always stays behind text and buttons.
 
 ## Known limits
 
+- He is drawn artwork on joints, not a 3D model, so he cannot turn around or be seen from behind.
+- He waves in close-up only, because his full-body drawing has crossed arms.
+- The mountains are pictures rendered from a 3D scene, in layers that move at different speeds. The camera cannot fly through them.
 - He always walks to the right, because mirroring the pictures would reverse the logo on his hoodie.
 - The coding pose keeps the "Coding..." label from the sheet, because it overlaps his shoes.
 - Automated tests use Chrome only. Safari, Firefox and real phones still need a manual look.

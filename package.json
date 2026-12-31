@@ -11,8 +11,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build && vite build --ssr src/entry-server.tsx --outDir .ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
-    "test": "playwright test",
-    "art:scenery": "python art/blender/build_props.py && python art/blender/render_props.py"
+    "test": "playwright test"
   },
   "dependencies": {
     "@fontsource/mukta": "^6.0.0",

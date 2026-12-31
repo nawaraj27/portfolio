@@ -1,9 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
 
 // Tests run against the production build: `npm run build` first. Set CHROME_PATH to use an installed Chrome.
-const launchOptions = { executablePath: process.env.CHROME_PATH || undefined }
+const launchOptions = { executablePath: process.env.CHROME_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }
 export default defineConfig({
-  testDir: 'tests', timeout: 60_000, workers: 4, fullyParallel: true, reporter: 'list',
+  testDir: 'tests', timeout: 60_000, workers: 3, fullyParallel: true, reporter: 'list',
   use: { baseURL: 'http://localhost:4173', launchOptions },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, launchOptions } },

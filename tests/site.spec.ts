@@ -6,7 +6,7 @@ const state = (p: Page, id: string) => p.evaluate((k): State => { const e = docu
 const pose = (p: Page, id: string) => expect.poll(async () => (await state(p, id)).pose, { timeout: 15_000, intervals: [60] })
 const ready = async (p: Page) => { await p.goto('/'); await p.waitForSelector('#world[data-ready]', { state: 'attached' }) }
 const show = (p: Page, id: string) => p.evaluate((k) => document.getElementById(k)!.scrollIntoView({ behavior: 'instant' as ScrollBehavior }), id)
-const sections = ['about', 'skills', 'projects', 'websites', 'experience', 'education', 'contact']
+const sections = ['about', 'agents', 'skills', 'projects', 'websites', 'experience', 'education', 'contact']
 
 test('content is readable without JavaScript @phone', async ({ browser, baseURL }) => {
   const p = await (await browser.newContext({ javaScriptEnabled: false })).newPage()
@@ -35,22 +35,27 @@ test('navigation reaches every section', async ({ page }) => {
 
 test('links point to the right places', async ({ page }) => {
   await page.goto('/')
-  const urls = ['https://github.com/nawaraj27/job-to-you-', 'https://github.com/nawaraj27/job-recommendation-system', 'https://github.com/nawaraj27/paddleocr-', 'https://studiolaxmi.com', 'https://weddingclicknepal.com', 'https://nilkanthapress.com', 'https://vsic.edu.np', 'https://github.com/nawaraj27', 'mailto:gautamnavraj61@gmail.com']
+  const urls = ['https://github.com/nawaraj27/job-to-you-', 'https://github.com/nawaraj27/job-recommendation-system', 'https://github.com/nawaraj27/paddleocr-', 'https://studiolaxmi.com', 'https://weddingclicknepal.com', 'https://nilkanthapress.com', 'https://vsic.edu.np', 'https://github.com/nawaraj27', 'mailto:gautamnavraj61@gmail.com', 'tel:+9779864298008', 'https://wa.me/9779864298008']
   for (const u of urls) await expect(page.locator(`main a[href="${u}"]`)).toHaveCount(1)
   for (const a of await page.locator('a[target=_blank]').all()) expect(await a.getAttribute('rel')).toContain('noreferrer')
 })
 
-test('he peeks, waves, answers hello and settles by the introduction', async ({ page }) => {
-  await ready(page); await pose(page, 'hero').toBe('think'); await pose(page, 'hero').toBe('hello')
-  const high = (await state(page, 'hero')).y
-  await page.getByTestId('hello').click()
-  for (const p of ['excited', 'run', 'jump', 'celebrate', 'hero']) await pose(page, 'hero').toBe(p)
-  expect((await state(page, 'hero')).y).toBeGreaterThan(high + 200)
-  await expect(page.getByTestId('hello')).toHaveCount(0)
+test('hello: he peeks, waves with a still body, and repeated clicks never clash', async ({ page }) => {
+  await ready(page); const him = page.locator('[data-actor=hero]'), hello = page.getByTestId('hello')
+  await expect(him).toHaveAttribute('data-waving', '', { timeout: 15_000 }); await expect(him).not.toHaveAttribute('data-waving', '', { timeout: 10_000 })
+  const place = await him.evaluate((e) => e.style.transform)
+  for (let round = 0; round < 3; round++) {
+    for (let i = 0; i < 6; i++) await hello.click()
+    await expect(him).toHaveAttribute('data-waving', ''); const seen = new Set<string>()
+    for (let i = 0; i < 12; i++) { seen.add(await him.evaluate((e) => `${e.style.transform} ${e.dataset.pose}`)); await page.waitForTimeout(90) }
+    expect([...seen]).toEqual([`${place} hello`])                       // he stays on his spot, in one pose, while the arm waves
+    await expect(him).not.toHaveAttribute('data-busy', '', { timeout: 10_000 })
+  }
 })
 
 test('opening a project brings him over to inspect it', async ({ page }) => {
   await ready(page); await show(page, 'projects'); await pose(page, 'projects').toBe('run'); await pose(page, 'projects').toBe('celebrate'); await pose(page, 'projects').toBe('hero')
+  await expect(page.locator('[data-actor=projects]')).not.toHaveAttribute('data-busy', '', { timeout: 10_000 })
   const card = page.locator('#projects article').first(), b = card.getByRole('button'); await b.click()
   await expect(b).toHaveAttribute('aria-expanded', 'true'); await expect(card.getByText('Vector search')).toBeVisible()
   await pose(page, 'projects').toBe('you'); const box = (await card.boundingBox())!, x = (await state(page, 'projects')).x
@@ -58,20 +63,43 @@ test('opening a project brings him over to inspect it', async ({ page }) => {
   await b.click(); await expect(card.getByText('Vector search')).toBeHidden(); await pose(page, 'projects').toBe('hero')
 })
 
-test('skills: hover makes him think, click makes a copy peek out', async ({ page }) => {
-  await ready(page); await show(page, 'skills'); await pose(page, 'skills').toBe('magic'); await page.waitForTimeout(900)
-  await page.getByText('Python', { exact: true }).hover(); await pose(page, 'skills').toBe('think')
-  await page.locator('[data-skillcard]').first().click()
-  await expect.poll(async () => (await state(page, 'peeker')).visible).toBe(true)
-  await expect.poll(async () => (await state(page, 'peeker')).visible, { timeout: 10_000 }).toBe(false)
+test('skills: he thinks, and points at the visitor when a row is clicked', async ({ page }) => {
+  await ready(page); await show(page, 'skills'); await pose(page, 'skills').toBe('think'); await expect(page.locator('[data-actor=skills]')).not.toHaveAttribute('data-busy', '')
+  await page.locator('[data-skillcard]').first().click(); await pose(page, 'skills').toBe('you'); await pose(page, 'skills').toBe('think')
+})
+
+test('AI agents: the walkthrough plays, steps, switches task and finishes @phone', async ({ page }) => {
+  await ready(page); await page.locator('.agent-map').scrollIntoViewIfNeeded(); const panel = page.getByTestId('agent-step'), box = page.locator('[data-anchor=flow]')
+  await expect(box.getByRole('button', { name: 'Pause' })).toBeVisible(); await expect(panel).toContainText('Step 2 of 9')          // starts by itself
+  await box.getByRole('button', { name: 'Read an invoice photo' }).click(); await expect(panel).toContainText('Step 1 of 7')
+  for (let i = 2; i <= 7; i++) { await box.getByRole('button', { name: 'Next step' }).click(); await expect(panel).toContainText(`Step ${i} of 7`) }
+  await expect(page.locator('[data-node=answer]')).toHaveAttribute('data-state', 'now'); await pose(page, 'agents').toBe('excited')
+  await expect(box.getByRole('button', { name: 'Run again' })).toBeVisible(); await expect(box.getByRole('button', { name: 'Next step' })).toBeDisabled()
+  await expect(page.getByText('scripted walkthrough with sample data')).toBeVisible()
+  for (const t of ['Multi-agent systems', 'Retrieval-Augmented Generation (RAG)', 'Workflow automation', 'Gemini API']) await expect(page.locator('#agents dl').getByText(t, { exact: true })).toBeVisible()
+})
+
+test('every pose of the character draws, blinks and moves', async ({ page }) => {
+  await ready(page); const want: Record<string, string[]> = { about: ['relax'], agents: ['magic'], skills: ['think'], projects: ['run', 'celebrate', 'hero'], websites: ['peek'], experience: ['code'], education: ['walk', 'hero'], contact: ['hello'] }
+  for (const [id, list] of Object.entries(want)) {
+    await show(page, id); for (const p of list) await pose(page, id).toBe(p)
+    const print = () => page.evaluate((k) => { const c = document.querySelector<HTMLCanvasElement>(`[data-actor="${k}"] canvas`)!, d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; let n = 0, h = 0; for (let i = 3; i < d.length; i += 28) { n += d[i] > 200 ? 1 : 0; h = (h * 31 + d[i - 3] + d[i]) | 0 } return { n, h } }, id)
+    await expect.poll(async () => (await print()).n).toBeGreaterThan(400); const a = await print(); await page.waitForTimeout(400); expect((await print()).h, `${id} is alive`).not.toBe(a.h)
+  }
+})
+
+test('mountain landscape loads and its layers drift apart on scroll', async ({ page }) => {
+  await ready(page); const far = page.locator('[data-land=hero] [data-depth]').first()
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('[data-land=hero] img')].map((i) => i.naturalWidth > 0))).toEqual(Array(7).fill(true))
+  await page.evaluate(() => scrollTo({ top: 400, behavior: 'instant' as ScrollBehavior })); await expect.poll(() => far.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).f)).toBeGreaterThan(20)
 })
 
 test('pause freezes him, play brings him back, and the choice is remembered', async ({ page }) => {
   await ready(page); await pose(page, 'hero').toBe('hello')
-  const b = page.getByTestId('motion-toggle'); await b.click(); await expect(b).toHaveAttribute('aria-pressed', 'true')
-  await page.waitForTimeout(300); const a = await state(page, 'hero'); await page.waitForTimeout(700); expect(await state(page, 'hero')).toEqual(a)
+  const b = page.getByTestId('motion-toggle'), frame = () => page.locator('[data-actor=hero] canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL()); await b.click(); await expect(b).toHaveAttribute('aria-pressed', 'true')
+  await page.waitForTimeout(500); const a = await frame(); await page.waitForTimeout(600); expect(await frame()).toBe(a)
   await page.reload(); await page.waitForSelector('#world[data-ready]', { state: 'attached' }); await expect(b).toHaveAttribute('aria-pressed', 'true')
-  await b.click(); await pose(page, 'hero').toBe('hello')
+  await b.click(); await expect(page.locator('[data-actor=hero]')).toHaveAttribute('data-waving', '', { timeout: 15_000 })
 })
 
 test('reduced motion shows a still character', async ({ browser }) => {
@@ -108,10 +136,18 @@ for (const w of [320, 390, 768, 1024, 1440]) test(`no sideways scrolling at ${w}
   expect(await page.evaluate(() => { const out = [...document.querySelectorAll('main h1, main h2, main h3, main p, main a, main button, main li')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) }).map((e) => e.textContent); return [document.documentElement.scrollWidth - innerWidth, ...out] })).toEqual([0])
 })
 
-test('phone: menu, peeking and settling work @phone', async ({ page, isMobile }) => {
+test('phone: menu, contact bar and peeking work @phone', async ({ page, isMobile }) => {
   test.skip(!isMobile)
-  await ready(page); await pose(page, 'hero').toBe('hello'); await page.getByTestId('hello').tap(); await pose(page, 'hero').toBe('hero')
+  await ready(page); const quick = page.getByTestId('quick'); await expect(quick).toHaveAttribute('data-on', 'false')
   await page.getByRole('button', { name: 'Open menu' }).tap(); await page.locator('header a[href="#projects"]').tap(); await expect(page.locator('#projects h2')).toBeInViewport()
-  await page.locator('#projects article').nth(1).getByRole('button').tap()
-  await expect.poll(async () => (await state(page, 'peeker')).visible).toBe(true)
+  await expect(quick).toHaveAttribute('data-on', 'true'); await expect(quick.locator('a[href="tel:+9779864298008"]')).toBeVisible(); await expect(quick.locator('a[href="https://wa.me/9779864298008"]')).toBeVisible()
+  await page.locator('#projects article').nth(1).getByRole('button').tap(); await expect.poll(async () => (await state(page, 'peeker')).visible).toBe(true)
+  await show(page, 'contact'); await expect(quick).toHaveAttribute('data-on', 'false')
+})
+
+test('without WebGL he is still there and the page works', async ({ page }) => {
+  await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, t: string, ...a: unknown[]) { return t.startsWith('webgl') ? null : (g as (...x: unknown[]) => unknown).call(this, t, ...a) } as never })
+  await ready(page); await pose(page, 'hero').toBe('hello')
+  await expect.poll(() => page.locator('[data-actor=hero] canvas').evaluate((c: HTMLCanvasElement) => { const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 40) n += d[i] > 200 ? 1 : 0; return n })).toBeGreaterThan(400)
+  await page.locator('#projects article').first().getByRole('button').click(); await expect(page.locator('#projects').getByText('Vector search')).toBeVisible()
 })

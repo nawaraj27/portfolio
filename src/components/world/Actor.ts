@@ -1,94 +1,148 @@
-/** Nawaraj's character. Every pose is cut straight from the character sheet; this class only moves, tilts and swaps those pictures. */
-export type Pose = 'hero' | 'hello' | 'think' | 'wink' | 'excited' | 'code' | 'you' | 'peek' | 'magic' | 'walk' | 'run' | 'jump' | 'celebrate' | 'relax'
-/** Size of each pose on the sheet. */
-const SIZE: Record<Pose, [number, number]> = {
-  hero: [354, 989], hello: [255, 262], think: [223, 259], wink: [206, 258], excited: [237, 260], code: [249, 312], you: [177, 274], peek: [145, 235], magic: [228, 275],
-  walk: [134, 223], run: [139, 215], jump: [120, 203], celebrate: [150, 213], relax: [136, 167],
-}
-const SMALL = new Set<Pose>(['walk', 'run', 'jump', 'celebrate', 'relax'])
-export const src = (p: Pose) => `/character/${p}.webp`
+import { draw, eyeLine, load, sizeOf, type Pose } from './Puppet'
+import data from './rig.json'
+import { animate, cadence, ease, greetLength, stride, type Mood } from './motion'
+export type { Pose }
+
+/** One copy of Nawaraj's character: where he stands, which pose he is in, and what he is busy with. */
 export class Cancelled extends Error {}
-/** Only one copy may make a large movement at a time. */
-let mover: Actor | null = null
+const FULL: Partial<Record<Pose, number>> = { hero: 989, walk: 715, run: 715, jump: 700, celebrate: 700, relax: 700 }
+/** Face height of each close-up, so his head stays the same size when one fades into another. */
+const faceOf = (p: Pose) => { const f = data[p].face; return Math.hypot(f.top[0] - f.chin[0], f.top[1] - f.chin[1]) }
+const EYES_UP = 495 / 304                                    // height of his eyes above the edge he stands behind, in face heights
+type Task = { t: number; ms: number; step: (u: number) => void; ok: () => void; no: (e: Error) => void }
+const actors = new Set<Actor>()
+let raf = 0, last = 0, mover: Actor | null = null, scripts = 0
+export const pointer = { x: 0, y: 0, on: false }
+function tick(now: number) {
+  const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; let live = false
+  for (const a of actors) if (!a.frozen && (a.near || a.busy)) { a.update(dt); live = true }
+  raf = live ? requestAnimationFrame(tick) : 0
+}
+const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick) } }
 
 export class Actor {
-  /** Fills the page; its height is shortened to hide him below an edge. */
   slot = document.createElement('div')
   el = document.createElement('div')
-  private body = document.createElement('div')
-  private img = document.createElement('img')
+  private canvas = document.createElement('canvas')
+  private shadow = document.createElement('div')
   x = 0
   y = 0
-  /** Height in pixels of the standing figure, and pixels per sheet pixel for the close-up poses. */
+  /** Height of the standing figure, and height of the face in close-ups, both in page pixels. */
   full = 300
-  close = 1
+  close = 100
   rest: Pose = 'hero'
   frozen = false
+  near = true
   priority = 0
   private script = 0
-  private stops = new Set<() => void>()
+  private tasks = new Set<Task>()
   private cooldowns = new Map<string, number>()
+  private now: { p: Pose; t: number } = { p: 'hero', t: 0 }
+  private old: { p: Pose; t: number } | null = null
+  private fade = 1
+  private fadeMs = 220
+  private mood: Mood = { look: 0, tilt: 0, smile: 0, greet: -1, gait: 0, land: 0 }
+  private smile = 0
+  private blinkAt = 1.5
+  private blinkT = -1
 
   constructor(public id: string) {
-    this.slot.className = 'slot'; this.el.className = 'actor'; this.body.className = 'actor-body'; this.img.alt = ''; this.img.draggable = false; this.img.decoding = 'async'
-    this.el.dataset.actor = id; this.body.append(this.img); this.el.append(this.body); this.slot.append(this.el); this.hide()
+    this.slot.className = 'slot'; this.el.className = 'actor'; this.shadow.className = 'shadow'; this.canvas.className = 'puppet'
+    this.el.dataset.actor = id; this.el.append(this.shadow, this.canvas); this.slot.append(this.el); this.hide(); actors.add(this)
   }
+  destroy() { this.cancel(); actors.delete(this); this.slot.remove() }
 
-  /** Switches picture with a small squash so the change reads as movement. */
-  pose(p: Pose, pop = true) {
-    const [w, h] = SIZE[p], k = p === 'hero' ? this.full / 989 : SMALL.has(p) ? this.full / 232 : this.close
-    if (!this.img.src.endsWith(src(p))) this.img.src = src(p)
-    this.img.width = Math.round(w * k); this.img.height = Math.round(h * k); this.el.dataset.pose = p
-    if (pop && !this.frozen) this.body.animate([{ transform: 'scale(1.06,.92)' }, { transform: 'scale(.97,1.04)', offset: .45 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' })
+  /** Fades to another pose. Eyes are lined up and blink during the change, so it reads as one movement. */
+  pose(p: Pose, ms = 220) {
+    this.el.dataset.pose = p
+    if (this.now.p !== p) { this.old = ms && !this.frozen ? this.now : null; this.now = { p, t: 0 }; this.fade = this.old ? 0 : 1; this.fadeMs = this.old && FULL[p] && FULL[this.old.p] ? Math.min(ms, 100) : ms; if (!FULL[p] && this.old) this.blinkT = 0 }
+    if (this.frozen) this.paint(); else wake()
   }
-  get size() { return { w: this.img.width, h: this.img.height } }
-  at(x: number, y: number) { this.x = x; this.y = y; this.el.style.transform = `translate(${x}px, ${y}px)` }
-  /** Cuts him off below this height on the page. */
-  clip(bottom: number | null) { this.slot.style.height = bottom === null ? '100%' : `${bottom}px` }
-  show() { this.el.style.visibility = 'visible' }
+  private scale(p: Pose) { return FULL[p] ? this.full / FULL[p]! : this.close / faceOf(p) }
+  /** Height of the current pose above the point where he stands. */
+  get height() { const p = this.now.p; return FULL[p] || p === 'code' || p === 'peek' ? sizeOf(p).h * this.scale(p) : (EYES_UP + eyeLine(p).y / faceOf(p)) * this.close }
+  get width() { return sizeOf(this.now.p).w * this.scale(this.now.p) }
+  at(x: number, y: number) { this.x = x; this.y = y; this.el.style.transform = `translate3d(${x}px, ${y}px, 0)` }
+  /** Hides what is below this line. A soft edge fades him out where there is no card to stand behind, only letters. */
+  clip(bottom: number | null) {
+    this.slot.style.height = bottom === null ? '100%' : `${bottom}px`
+    this.slot.style.maskImage = this.soft && bottom !== null ? `linear-gradient(to top, transparent, #000 ${Math.round(this.close * .6)}px)` : ''
+  }
+  soft = false
+  show() { this.el.style.visibility = 'visible'; if (this.frozen) this.paint(); else wake() }
   hide() { this.el.style.visibility = 'hidden' }
   get visible() { return this.el.style.visibility !== 'hidden' }
+  get busy() { return this.script !== 0 }
 
-  /** Runs a scripted action. A new script replaces the running one only if it matters at least as much. */
+  /** Runs a scripted action. A new one replaces the running one only if it matters more, so repeated clicks cannot pile up. */
   async run(priority: number, fn: () => Promise<void>, key = '', cooldown = 0) {
     const now = performance.now()
-    if (this.frozen || (this.script && priority < this.priority) || (key && (this.cooldowns.get(key) ?? 0) > now)) return false
+    if (this.frozen || (this.script && priority <= this.priority) || (key && (this.cooldowns.get(key) ?? 0) > now)) return false
     if (key) this.cooldowns.set(key, now + cooldown * 1000)
-    this.cancel()
-    const id = ++scripts; this.script = id; this.priority = priority
-    try { await fn(); return true } catch (e) { if (!(e instanceof Cancelled)) throw e; return false } finally {
-      if (this.script === id) { this.script = 0; this.priority = 0; if (this.el.dataset.pose !== this.rest) this.pose(this.rest); this.release() }
-    }
+    this.cancel(); const id = ++scripts; this.script = id; this.priority = priority; this.el.dataset.busy = ''; wake()
+    try { await fn(); return true } catch (e) { if (!(e instanceof Cancelled)) throw e; return false } finally { if (this.script === id) { this.script = 0; this.priority = 0; delete this.el.dataset.busy; this.release(); this.pose(this.rest) } }
   }
-  get busy() { return this.script !== 0 }
-  cancel() { const s = [...this.stops]; this.stops.clear(); this.script = 0; this.release(); s.forEach((f) => f()) }
+  cancel() { const t = [...this.tasks]; this.tasks.clear(); this.script = 0; this.priority = 0; delete this.el.dataset.busy; this.release(); t.forEach((k) => k.no(new Cancelled())) }
   private release() { if (mover === this) mover = null }
-  wait(ms: number) {
-    return new Promise<void>((ok, no) => {
-      const stop = () => { clearTimeout(t); no(new Cancelled()) }, t = setTimeout(() => { this.stops.delete(stop); ok() }, ms); this.stops.add(stop)
-    })
+  private tween(ms: number, step: (u: number) => void) { return new Promise<void>((ok, no) => { this.tasks.add({ t: 0, ms, step, ok, no }); wake() }) }
+  wait(ms: number) { return this.tween(ms, () => {}) }
+  /** Glides to a point. bounce lets him overshoot a little and settle, as when popping up. */
+  move(x: number, y: number, ms: number, how: 'smooth' | 'pop' | 'drop' = 'smooth') {
+    const x0 = this.x, y0 = this.y; return this.tween(ms, (u) => { const k = how === 'pop' ? 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2 : how === 'drop' ? u * u * (1.6 * u - .6) : ease(u); this.at(x0 + (x - x0) * k, y0 + (y - y0) * k) })
   }
-  /** Glides to a point. arc lifts the middle of the path. */
-  async move(x: number, y: number, ms: number, easing = 'cubic-bezier(.3,.8,.3,1)', arc = 0) {
-    const x0 = this.x, y0 = this.y, from = `translate(${x0}px, ${y0}px)`, mid = `translate(${(x0 + x) / 2}px, ${Math.min(y0, y) - arc}px)`, to = `translate(${x}px, ${y}px)`
-    const a = this.el.animate(arc ? [{ transform: from, easing: 'cubic-bezier(.2,.6,.4,1)' }, { transform: mid, easing: 'cubic-bezier(.6,0,.8,.4)' }, { transform: to }] : [{ transform: from }, { transform: to }], { duration: ms, easing: arc ? 'linear' : easing })
-    this.at(x, y)
-    const stop = () => { const m = new DOMMatrix(getComputedStyle(this.el).transform); a.cancel(); this.at(m.e, m.f) }
-    this.stops.add(stop)
-    try { await a.finished } catch { throw new Cancelled() } finally { this.stops.delete(stop) }
-  }
-  /** Waits for the right to make a large movement and gives up quietly if another copy keeps it. */
-  private async claim() {
-    for (let i = 0; mover && mover !== this; i++) { if (i > 12) throw new Cancelled(); await this.wait(120) }
-    mover = this
-  }
-  /** Walks or runs. The artwork faces right, so he always travels that way. */
+  /** Only one copy may make a large movement at a time. */
+  private async claim() { for (let i = 0; mover && mover !== this; i++) { if (i > 14) throw new Cancelled(); await this.wait(120) } mover = this }
+  /** Walks or runs to the right. Speed comes from the length of his stride, so his feet do not slide. */
   async go(x: number, how: 'walk' | 'run' = 'walk') {
     if (x - this.x < 8) return
-    await this.claim(); this.pose(how, false)
-    try { await this.move(x, this.y, ((x - this.x) / (this.full * (how === 'run' ? 1.5 : .62))) * 1000, 'linear') } finally { this.release() }
+    await this.claim(); const k = this.scale(how), len = stride(how) * k, v = len * cadence(how), x0 = this.x, dist = x - x0, ms = (dist / v) * 1000 + 260
+    this.mood.gait = .88; this.pose(how, 180); const g0 = this.mood.gait
+    try { await this.tween(ms, (u) => { const s = u * ms, r = 260, d = Math.min(1, (s < r ? (s * s) / (2 * r) : s > ms - r ? ms - r - (ms - s) ** 2 / (2 * r) : s - r / 2) / (ms - r)); this.at(x0 + dist * d, this.y); this.mood.gait = g0 + (dist * d) / len }) } finally { this.release() }
   }
-  async leap(x: number, y: number, high = .35) { await this.claim(); this.pose('jump'); try { await this.move(x, y, 720, 'linear', this.full * high) } finally { this.release() } }
-  still(p: Pose, x: number, y: number) { this.cancel(); this.pose(p, false); this.at(x, y); this.show() }
+  private crouch(to: number, ms: number) { const a = this.mood.land; return this.tween(ms, (u) => { this.mood.land = a + (to - a) * ease(u) }) }
+  /** Bends the knees, leaves the ground, lands softly. */
+  async leap(x: number, y: number, high = .24, p: Pose = 'jump') {
+    await this.claim(); const x0 = this.x, y0 = this.y, ms = 560 + high * 500
+    try {
+      this.pose('hero', 140); await this.crouch(1, 190); this.pose(p, 110)
+      await this.tween(ms, (u) => { this.at(x0 + (x - x0) * u, y0 + (y - y0) * u - this.full * high * 4 * u * (1 - u)) })
+      this.mood.land = 1.1; this.pose('hero', 90); await this.crouch(0, 330)
+    } finally { this.mood.land = 0; this.release() }
+  }
+  async cheer() { this.pose('hero', 160); await this.leap(this.x, this.y, .16, 'celebrate'); await this.leap(this.x, this.y, .10, 'celebrate') }
+  /** Raises his arm and waves. If he is already waving, he simply finishes. */
+  async greet() { this.pose('hello', 200); if (this.mood.greet < 0) { await this.wait(160); this.mood.greet = 0 } await this.wait((greetLength - this.mood.greet) * 1000) }
+  get waving() { return this.mood.greet >= 0 }
+  still(p: Pose, x: number, y: number) { this.cancel(); this.pose(p, 0); this.at(x, y); this.show() }
+
+  update(dt: number) {
+    for (const k of [...this.tasks]) { k.t += dt * 1000; const u = Math.min(1, k.ms ? k.t / k.ms : 1); k.step(u); if (u >= 1) { this.tasks.delete(k); k.ok() } }
+    this.now.t += dt; if (this.old) { this.old.t += dt; this.fade += (dt * 1000) / this.fadeMs; if (this.fade >= 1) { this.fade = 1; this.old = null } }
+    const m = this.mood; if (m.greet >= 0) { m.greet += dt; this.el.dataset.waving = ''; if (m.greet >= greetLength) { m.greet = -1; delete this.el.dataset.waving } }
+    this.blinkAt -= dt; if (this.blinkAt < 0) { this.blinkT = 0; this.blinkAt = Math.random() < .18 ? .32 : 2.2 + Math.random() * 3.6 }
+    if (this.blinkT >= 0) { this.blinkT += dt; if (this.blinkT > .24) this.blinkT = -1 }
+    if (!this.near) return
+    // His head follows the visitor's cursor, gently.
+    let lx = 0, ly = 0
+    if (pointer.on) { const eye = this.y - this.height * .7; lx = Math.max(-1, Math.min(1, (pointer.x + scrollX - this.x) / 420)); ly = Math.max(-1, Math.min(1, (pointer.y + scrollY - eye) / 380)) }
+    const c = 1 - Math.exp(-dt * 5); m.look += (lx - m.look) * c; m.tilt += (ly - m.tilt) * c; m.smile += (this.smile - m.smile) * c
+    if (this.visible) this.paint()
+  }
+  smileFor(on: boolean) { this.smile = on ? .8 : 0 }
+
+  private paint() {
+    const p = this.now.p, tall = Math.max(this.full * 1.34, this.close * (this.rest === 'code' ? 5.2 : 3.6)), wide = Math.max(this.full * 1.25, this.close * (this.now.p === 'hello' ? 6 : 4.2)), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(wide * dpr), H = Math.round(tall * dpr)
+    const { canvas } = this; if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; canvas.style.width = `${W / dpr}px`; canvas.style.height = `${H / dpr}px`; canvas.style.left = `${-W / dpr / 2}px`; canvas.style.top = `${-H / dpr}px` }
+    const img = load(p)
+    if (!img.complete || !img.naturalWidth) { img.addEventListener('load', () => this.paint(), { once: true }); if (!this.old) return }
+    canvas.getContext('2d')!.clearRect(0, 0, W, H)
+    const b = this.blinkT, blink = b < 0 ? 0 : b < .07 ? b / .07 : b < .11 ? 1 : 1 - (b - .11) / .13
+    const one = (n: { p: Pose; t: number }, alpha: number, add: boolean) => {
+      const d = sizeOf(n.p), k = this.scale(n.p) * dpr, f = animate(n.p, n.t, this.mood); f.blink = Math.max(0, blink)
+      const e = eyeLine(n.p), full = FULL[n.p], sit = n.p === 'code' || n.p === 'peek', ox = full || sit ? W / 2 - (d.w * k) / 2 : W / 2 - e.x * k, oy = full || sit ? H - d.h * k : H - EYES_UP * this.close * dpr - e.y * k
+      return draw(canvas, n.p, f, ox, oy, k, alpha, add)
+    }
+    if (this.old) { one(this.old, 1 - this.fade, false); one(this.now, this.fade, true) } else one(this.now, 1, false)
+    const ground = FULL[p] ? 1 : p === 'code' ? 1.6 : 0; this.shadow.style.width = `${(ground > 1 ? this.width * .9 : this.full * (p === 'relax' ? .62 : .40))}px`; this.shadow.style.opacity = ground ? '1' : '0'
+  }
 }
-let scripts = 0

@@ -16,20 +16,20 @@ export function Nav() {
   }, [])
   const go = (id: string) => { setOpen(false); emit('goto', { id }) }
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-brown/10 bg-cream">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-brown/10 bg-cream/95 backdrop-blur-sm">
       <div className="wrap flex h-16 items-center justify-between gap-4">
-        <a href="#top" onClick={() => go('top')} className="pt-1 font-display text-2xl text-dark no-underline">{person.first}</a>
-        <div className="flex items-center gap-2 lg:flex-row-reverse lg:gap-3">
+        <a href="#top" onClick={() => go('top')} className="pt-1 font-display text-2xl text-dark no-underline">{person.first} {person.last}</a>
+        <div className="flex items-center gap-2 xl:flex-row-reverse xl:gap-3">
         <MotionToggle />
         <nav aria-label="Main">
-          <button type="button" className="grid size-11 cursor-pointer place-items-center rounded-full text-dark lg:hidden" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
+          <button type="button" className="grid size-11 cursor-pointer place-items-center rounded-full text-dark xl:hidden" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
             <Icon name={open ? 'close' : 'menu'} size={26} /><span className="sr-only">{open ? 'Close menu' : 'Open menu'}</span>
           </button>
-          <ul id="menu" className={`${open ? 'flex' : 'hidden'} absolute inset-x-0 top-16 m-0 list-none flex-col gap-1 border-b border-brown/10 bg-cream p-4 lg:static lg:flex lg:flex-row lg:border-0 lg:bg-transparent lg:p-0`}>
+          <ul id="menu" className={`${open ? 'flex' : 'hidden'} absolute inset-x-0 top-16 m-0 list-none flex-col gap-1 border-b border-brown/10 bg-cream p-4 xl:static xl:flex xl:flex-row xl:border-0 xl:bg-transparent xl:p-0`}>
             {nav.map((n) => (
               <li key={n.id}>
                 <a href={`#${n.id}`} onClick={() => go(n.id)} aria-current={active === n.id ? 'true' : undefined}
-                  className="block rounded-full px-4 pt-2 pb-1.5 text-lg font-semibold text-brown no-underline hover:bg-sand aria-[current]:bg-dark aria-[current]:text-cream lg:px-3 lg:text-base">{n.label}</a>
+                  className="block rounded-full px-4 pt-2 pb-1.5 text-lg font-semibold text-brown no-underline hover:bg-sand aria-[current]:bg-dark aria-[current]:text-cream xl:px-3 xl:text-base xl:in-[li:last-child]:bg-dark xl:in-[li:last-child]:text-cream xl:in-[li:last-child]:px-5 xl:in-[li:last-child]:hover:bg-brown">{n.label}</a>
               </li>
             ))}
           </ul>

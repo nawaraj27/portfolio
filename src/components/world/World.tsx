@@ -1,71 +1,68 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMotion } from '../../hooks/useMotion'
-import { emit, on } from '../../lib/bus'
-import { Actor, src, type Pose } from './Actor'
+import { on } from '../../lib/bus'
+import { Actor, pointer, type Pose } from './Actor'
 import { boxOf, measureStages, watchLayout, type StageBox } from './layout'
-import { nameBox, PRIO, roles } from './roles'
-import { sets } from './Sets'
+import { greeted, nameBox, PRIO, roles } from './roles'
+import { load } from './Puppet'
 
 type Stages = Record<string, StageBox>
-const POSES: Pose[] = ['think', 'hello', 'hero', 'excited', 'run', 'jump', 'celebrate', 'relax', 'magic', 'wink', 'you', 'peek', 'code', 'walk']
+/** Poses each section needs, fetched just before it comes into view. */
+const NEEDS: Record<string, Pose[]> = { hero: ['hello', 'walk', 'hero'], about: ['relax', 'hero', 'celebrate'], agents: ['magic', 'think', 'excited', 'wink'], skills: ['think', 'you', 'wink'], projects: ['run', 'hero', 'celebrate', 'you', 'wink'], websites: ['peek'], experience: ['code'], education: ['walk', 'hero', 'celebrate'], contact: ['hello', 'you', 'wink'] }
+const SCENES: Record<string, string> = { about: 'meadow', websites: 'temple', education: 'temple-wide' }
 
-/** Puts one copy of him in a section and lets him react to the page. */
 function Performer({ id, stages, motion }: { id: string; stages: Stages; motion: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const live = useRef(stages); live.current = stages
-  const [actor] = useState(() => new Actor(id))
+  const actor = useRef<Actor>(null)
   const role = roles[id]
-  const size = () => { const s = live.current[id]; actor.full = s.scale * (role.tall ?? 3); actor.close = role.close?.(s) ?? 1 }
+  const size = (a: Actor) => { const s = live.current[id]; a.full = role.tall?.(s) ?? 200; a.close = role.close?.(s) ?? 60 }
 
   useEffect(() => {
-    host.current!.append(actor.slot)
-    const stage = () => live.current[id], c = { a: actor, stage }, offs: (() => void)[] = []
-    let inside = false, turn = 0, bored: ReturnType<typeof setTimeout>
-    const home = () => { const h = role.home(stage()); actor.pose(role.rest, false); actor.at(h.x, h.y); actor.show() }
-    size(); actor.frozen = !motion; actor.rest = role.rest; actor.clip(null)
-    if (!motion) { home(); return () => actor.cancel() }
-    if (role.play) offs.push(role.play(c))
-    const later = () => { clearTimeout(bored); if (role.idle) bored = setTimeout(() => { if (inside && !actor.busy && actor.rest === role.rest) void actor.run(PRIO.idle, () => role.idle![turn++ % role.idle!.length](c)); later() }, 6000 + Math.random() * 6000) }
-    if (id === 'hero') {
-      // Arrival: hide behind the name, look over it, wave, and offer a hello.
-      const n = nameBox(); actor.rest = 'hello'; actor.clip(n.hide); actor.pose('think', false); actor.at(n.x, n.hide + actor.size.h); actor.show(); inside = true; later()
-      void actor.run(PRIO.hello, async () => {
-        await actor.wait(500); await actor.move(n.x, n.hide + actor.size.h * .48, 480); await actor.wait(900)
-        await actor.move(n.x, n.hide, 420, 'cubic-bezier(.2,1.4,.4,1)'); actor.pose('hello'); emit('helloReady'); await actor.wait(400)
-      }).then((ok) => { if (!ok) emit('helloReady') })
-    } else {
-      let first = true
-      const eye = new IntersectionObserver(([e]) => {
-        const was = inside; inside = e.isIntersecting
-        if (!inside || was) return
-        later()
-        if (first || !actor.busy) { const again = !first; first = false; if (!role.enter) home(); else if (!again) { actor.pose(role.rest, false); void actor.run(PRIO.enter, async () => { const p = role.enter!(c); actor.show(); await p }) } }
-      }, { threshold: .25 })
-      eye.observe(document.querySelector(`[data-stage="${id}"]`)!); offs.push(() => eye.disconnect())
+    const a = new Actor(id); actor.current = a; host.current!.append(a.slot)
+    const stage = () => live.current[id], c = { a, stage }, offs: (() => void)[] = []
+    let inside = false, entered = false, turn = 0, bored: ReturnType<typeof setTimeout>
+    const home = () => { const h = role.home(stage()); a.clip(role.close && role.rest !== 'code' ? h.y : null); a.at(h.x, h.y); a.pose(role.rest, 0); a.show() }
+    size(a); a.soft = id === 'hero'; a.rest = role.rest; a.frozen = !motion
+    const far = new IntersectionObserver((es) => { const e = es[es.length - 1]; a.near = e.isIntersecting; if (e.isIntersecting) { NEEDS[id].forEach(load); if (!motion) home(); else if (a.visible) a.show() } }, { rootMargin: '35% 0px' })
+    const el = document.querySelector(`[data-stage="${id}"]`)!; far.observe(el); offs.push(() => far.disconnect())
+    if (motion) {
+      if (role.play) offs.push(role.play(c))
+      const later = () => { clearTimeout(bored); if (role.idle) bored = setTimeout(() => { if (inside && !a.busy) void a.run(PRIO.idle, () => role.idle![turn++ % role.idle!.length](c)); later() }, id === 'hero' ? 14000 : 7000 + Math.random() * 6000) }
+      const arrive = () => { inside = true; later(); if (entered) return; entered = true; const p = load(role.rest); void Promise.race([p.decode().catch(() => {}), new Promise((ok) => setTimeout(ok, 2500))]).then(() => { if (actor.current !== a || a.busy) return; if (role.enter) { a.pose(role.rest, 0); void a.run(PRIO.enter, () => role.enter!(c)) } else home() }) }
+      if (id === 'hero') {
+        inside = true; later(); a.pose('hello', 0)
+        void load('hello').decode().catch(() => {}).then(() => { if (actor.current === a) void a.run(PRIO.hello, async () => {
+          const n = nameBox(); a.clip(n.hide); a.at(n.x, n.hide + a.height + 12); a.show(); await a.wait(350)
+          await a.move(n.x, n.hide + a.height * .60, 520); await a.wait(650); greeted(); await a.move(n.x, n.hide, 640, 'pop'); await a.greet()
+        }).then(greeted) })
+        const eye = new IntersectionObserver((es) => { const e = es[es.length - 1]; inside = e.isIntersecting }, { threshold: .3 }); eye.observe(el); offs.push(() => eye.disconnect())
+      } else { const eye = new IntersectionObserver((es) => { const e = es[es.length - 1]; if (e.isIntersecting && !inside) arrive(); else inside = e.isIntersecting }, { threshold: .35 }); eye.observe(el); offs.push(() => eye.disconnect()) }
     }
-    return () => { clearTimeout(bored); offs.forEach((f) => f()); actor.cancel() }
-  }, [actor, id, motion, role])
+    return () => { clearTimeout(bored); offs.forEach((f) => f()); actor.current = null; a.destroy() }
+  }, [id, motion, role])
 
-  // Keep him on his spot when the page reflows.
+  // Keep him on his spot when the page reflows. If he is busy, he returns home when he is done.
   useEffect(() => {
-    size(); if (actor.busy || !actor.visible) return
-    if (id === 'hero' && actor.rest === 'hello') { const n = nameBox(); actor.clip(n.hide); actor.pose('hello', false); actor.at(n.x, n.hide) } else { const h = role.home(stages[id]); actor.pose(actor.rest, false); actor.at(h.x, h.y) }
+    const a = actor.current; if (!a) return
+    size(a); if (a.busy || !a.visible) return
+    if (id === 'hero' && a.rest !== 'hello') return
+    const h = role.home(stages[id]); if (role.close && role.rest !== 'code' && a.rest === role.rest && role.rest !== 'hero') a.clip(h.y); a.at(h.x, h.y); if (a.frozen) a.show()
   }, [stages])
   return <div ref={host} className="layer" />
 }
 
-/** A spare copy that pops up from behind whatever card the visitor clicks. */
+/** A spare copy that pops up from behind the project card a phone visitor opens. */
 function Peeker({ motion }: { motion: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!motion) return
-    const a = new Actor('peeker'), looks: Pose[] = ['wink', 'excited', 'hello', 'think']; let turn = 0; host.current!.append(a.slot)
-    const pop = (el: HTMLElement, k: number) => void a.run(PRIO.click, async () => {
-      const b = boxOf(el), x = b.x + b.w * k; a.close = .62; a.rest = looks[turn++ % looks.length]; a.pose(a.rest, false); const h = a.size.h; a.clip(b.y + 30); a.at(x, b.y + h + 10); a.show()
-      await a.move(x, b.y + h * .40, 420, 'cubic-bezier(.2,1.4,.4,1)'); await a.wait(1700); await a.move(x, b.y + h + 10, 320, 'ease-in'); a.hide()
-    })
-    const offs = [on('peek', ({ el }) => pop(el, .8)), on('project', ({ el, open }) => { if (open && innerWidth < 1024) pop(el, .72) })]
-    return () => { offs.forEach((f) => f()); a.cancel(); a.slot.remove() }
+    const a = new Actor('peeker'), looks: Pose[] = ['wink', 'excited', 'you']; let turn = 0; host.current!.append(a.slot)
+    const off = on('project', ({ el, open }) => { if (open && innerWidth < 1024) void a.run(PRIO.click, async () => {
+      const b = boxOf(el), x = b.x + b.w * .72; a.close = 40; a.near = true; a.rest = looks[turn++ % looks.length]; await load(a.rest).decode().catch(() => {}); a.pose(a.rest, 0); a.clip(b.y + 3); a.at(x, b.y + a.height + 10); a.show()
+      await a.move(x, b.y + 3, 620, 'pop'); await a.wait(2000); await a.move(x, b.y + a.height + 10, 320, 'drop'); a.hide()
+    }) })
+    return () => { off(); a.destroy() }
   }, [motion])
   return <div ref={host} className="layer" />
 }
@@ -73,29 +70,22 @@ function Peeker({ motion }: { motion: boolean }) {
 export function World() {
   const [stages, setStages] = useState<Stages | null>(null)
   const motion = useMotion()
-  const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    let raf = 0
+    let raf = 0, stop = () => {}
     const measure = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setStages((old) => { const now = measureStages(); return old && JSON.stringify(old) === JSON.stringify(now) ? old : now })) }
-    let stop = () => {}
     void document.fonts.ready.then(() => { measure(); stop = watchLayout(measure) })
-    // Fetch the poses in the order they are needed, so changes are instant.
-    const t = setTimeout(() => POSES.forEach((p) => { new Image().src = src(p) }), 400)
-    // He leans a little towards the cursor.
-    const lean = (e: PointerEvent) => { if (e.pointerType === 'mouse') root.current?.querySelectorAll<HTMLElement>('.actor').forEach((el) => { const b = el.getBoundingClientRect(); if (b.bottom > -300 && b.top < innerHeight + 300) el.style.setProperty('--lean', `${Math.max(-1, Math.min(1, (e.clientX - b.left) / 500)) * 2.2}deg`) }) }
-    addEventListener('pointermove', lean, { passive: true })
-    return () => { stop(); clearTimeout(t); cancelAnimationFrame(raf); removeEventListener('pointermove', lean) }
+    const move = (e: PointerEvent) => { if (e.pointerType === 'mouse') { pointer.x = e.clientX; pointer.y = e.clientY; pointer.on = true } }, leave = () => { pointer.on = false }
+    addEventListener('pointermove', move, { passive: true }); document.documentElement.addEventListener('pointerleave', leave)
+    return () => { stop(); cancelAnimationFrame(raf); removeEventListener('pointermove', move); document.documentElement.removeEventListener('pointerleave', leave) }
   }, [])
   return (
-    <div id="world" ref={root} aria-hidden="true" data-motion={motion ? 'on' : 'off'} data-ready={stages ? '' : undefined}>
-      {stages && Object.entries(stages).map(([id, b]) => {
-        const half = b.w / b.scale / 2, set = sets[id], style = { left: b.x, top: b.y, width: b.w, height: b.h, '--u': `${b.scale}px` } as React.CSSProperties
-        return <div key={id} className="layer">
-          {set && <div className="set" style={style}>{set.back(half)}</div>}
+    <div id="world" aria-hidden="true" data-motion={motion ? 'on' : 'off'} data-ready={stages ? '' : undefined}>
+      {stages && Object.entries(stages).map(([id, b]) => (
+        <div key={id} className="layer">
+          {SCENES[id] && <div className="frame" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}><img src={`/landscape/${SCENES[id]}.webp`} alt="" loading="lazy" decoding="async" /></div>}
           {roles[id] && <Performer id={id} stages={stages} motion={motion} />}
-          {set?.front && <div className="set" style={style}>{set.front(half)}</div>}
         </div>
-      })}
+      ))}
       {stages && <Peeker motion={motion} />}
     </div>
   )

@@ -11,7 +11,7 @@ export function measureStages() {
   const out: Record<string, StageBox> = {}
   document.querySelectorAll<HTMLElement>('[data-stage]').forEach((el) => {
     const b = boxOf(el)
-    const scale = b.h / Number(el.dataset.units ?? 4)
+    const scale = b.h / Number(el.dataset.units ?? 10)
     // data-floor lifts the ground line so the front of the terrace fits inside the stage.
     out[el.dataset.stage!] = { ...b, h: b.h - Number(el.dataset.floor ?? 0.5) * scale, scale }
   })
@@ -23,7 +23,7 @@ export function watchLayout(fn: () => void) {
   const page = document.getElementById('page')!
   const ro = new ResizeObserver(fn)
   ro.observe(page)
-  page.querySelectorAll('[data-stage], [data-projectcard]').forEach((e) => ro.observe(e))
+  page.querySelectorAll('[data-stage], [data-projectcard], [data-anchor]').forEach((e) => ro.observe(e))
   addEventListener('resize', fn)
   document.fonts?.ready.then(fn)
   return () => { ro.disconnect(); removeEventListener('resize', fn) }

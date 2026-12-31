@@ -2,12 +2,15 @@
 export type Events = {
   hello: undefined
   goto: { id: string }
-  skill: { el: HTMLElement } | null
   project: { el: HTMLElement; open: boolean }
   hoverCard: { el: HTMLElement } | null
   peek: { el: HTMLElement }
   poke: { id: string }
   helloReady: undefined
+  /** The AI agent walkthrough moved to a new step. */
+  agent: { state: 'think' | 'work' | 'done' }
+  /** The visitor is pointing at a way to get in touch. */
+  reach: undefined
 }
 type Fn<K extends keyof Events> = (payload: Events[K]) => void
 const map = new Map<keyof Events, Set<Fn<never>>>()

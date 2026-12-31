@@ -1,7 +1,8 @@
 import { World } from './components/world/World'
 import { Nav } from './components/navigation/Nav'
 import { Hero } from './components/sections/Hero'
-import { About, Contact, Education, Experience, Projects, Skills, Websites } from './components/sections/Sections'
+import { Agents } from './components/sections/Agents'
+import { About, Contact, Education, Experience, Projects, QuickContact, Skills, Websites } from './components/sections/Sections'
 
 export function App() {
   return (
@@ -10,8 +11,9 @@ export function App() {
       <Nav />
       <main id="page">
         <World />
-        <Hero /><About /><Skills /><Projects /><Websites /><Experience /><Education /><Contact />
+        <Hero /><About /><Agents /><Skills /><Projects /><Websites /><Experience /><Education /><Contact />
       </main>
+      <QuickContact />
     </>
   )
 }

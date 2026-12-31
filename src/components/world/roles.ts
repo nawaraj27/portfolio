@@ -1,4 +1,4 @@
-import { on } from '../../lib/bus'
+import { emit, on } from '../../lib/bus'
 import type { Actor, Pose } from './Actor'
 import { boxOf, type StageBox } from './layout'
 
@@ -7,8 +7,8 @@ export type Ctx = { a: Actor; stage: () => StageBox }
 export type Role = {
   rest: Pose
   home: (s: StageBox) => { x: number; y: number }
-  /** Standing height in stage units, and the size of close-up poses. */
-  tall?: number
+  /** Standing height, and face height in close-ups, in pixels. */
+  tall?: (s: StageBox) => number
   close?: (s: StageBox) => number
   play?: (c: Ctx) => () => void
   enter?: (c: Ctx) => Promise<void>
@@ -18,74 +18,74 @@ export const PRIO = { idle: 1, enter: 2, hover: 3, click: 5, hello: 9 }
 const all = (...f: (() => void)[]) => () => f.forEach((x) => x())
 const mid = (s: StageBox) => s.x + s.w / 2, floor = (s: StageBox) => s.y + s.h
 const desktop = () => innerWidth >= 1024
-const show = (p: Pose, ms: number) => async ({ a }: Ctx) => { a.pose(p); await a.wait(ms) }
+const show = (p: Pose, ms: number) => async ({ a }: Ctx) => { a.pose(p, 260); await a.wait(ms) }
+const box = (q: string) => boxOf(document.querySelector(q)!)
+/** Slides up from behind the edge he stands at. */
+const rise = async (a: Actor, x: number, y: number) => { a.clip(y); a.at(x, y + a.height + 12); a.show(); await a.move(x, y, 720, 'pop') }
+const duck = (a: Actor, y: number) => { a.clip(y); return a.move(a.x, y + a.height + 12, 340, 'drop') }
 
-export const nameBox = () => { const el = document.querySelector('[data-anchor="name"]')!, b = boxOf(el), fs = parseFloat(getComputedStyle(el).fontSize); return { x: b.x + b.w * (innerWidth < 640 ? .76 : .42), top: b.y + fs * .115, hide: b.y + fs * .715 } }
-/** Largest size at which he fits between the header and the name. */
-export const peekSize = () => Math.min(1.2, Math.max(.42, (nameBox().hide - 84) / 262))
-/** Top edge of the cards that he stands on or behind. */
-const cardTop = (sel: string) => boxOf(document.querySelector(sel)!).y
-const siteList = () => boxOf(document.querySelector('[data-anchor="sites"]')!)
+export const nameBox = () => {
+  const el = document.querySelector('[data-anchor="name"]')!, b = boxOf(el), fs = parseFloat(getComputedStyle(el).fontSize), wide = innerWidth >= 1024
+  return { x: b.x + b.w * (wide ? .30 : .66), hide: b.y + fs * .70, top: b.y + fs * .12 }
+}
+/** Largest face that fits between the header and the name. */
+export const peekSize = () => { const n = nameBox(); return Math.max(44, Math.min(150, (n.hide - 78) / 2.62)) }
+const pathSpot = (s: StageBox) => ({ x: desktop() ? s.x + s.w * .655 : mid(s), y: floor(s) })
 
 export const roles: Record<string, Role> = {
   hero: {
-    rest: 'hero', tall: 3.15, close: peekSize, home: (s) => ({ x: desktop() ? mid(s) + Math.max(s.w * .265, 350) : mid(s) + s.w * .12, y: floor(s) + 6 }),
-    idle: [show('celebrate', 1300)],
-    play: ({ a, stage }) => all(
-      on('hello', () => void a.run(PRIO.hello, async () => {
-        const n = nameBox(), s = stage(), h = roles.hero.home(s)
-        a.pose('excited'); await a.wait(1100); await a.move(a.x, n.top + a.size.h + 30, 380, 'ease-in')
-        a.clip(null); a.rest = 'hero'; a.at(s.x - a.full * .4, h.y); await a.go(h.x - a.full * .8, 'run'); await a.leap(h.x, h.y); a.pose('celebrate'); await a.wait(1000)
-      })),
-      on('goto', ({ id }) => { if (id !== 'top' && a.rest === 'hero') void a.run(PRIO.click, async () => { a.pose('celebrate'); await a.wait(1200) }) }),
-    ),
+    // He greets from behind the name. If nobody clicks for a while he takes a stroll along the mountain path and comes back.
+    rest: 'hello', tall: (s) => s.h * .425, close: peekSize, home: () => { const n = nameBox(); return { x: n.x, y: n.hide } },
+    idle: [async ({ a, stage }) => {
+      const n = nameBox(), s = stage(), p = pathSpot(s); await duck(a, n.hide); await a.wait(500)
+      a.rest = 'hero'; a.clip(null); a.pose('walk', 0); a.at(s.x - a.full * .4, p.y); await a.go(p.x); a.pose('hero', 240); await a.wait(5200); await a.go(s.x + s.w + a.full * .4)
+      a.rest = 'hello'; a.pose('hello', 0); await rise(a, n.x, n.hide)
+    }],
+    play: ({ a }) => on('hello', () => void a.run(PRIO.hello, async () => {
+      const n = nameBox(); if (a.rest !== 'hello' || Math.abs(a.y - n.hide) > 4 || Math.abs(a.x - n.x) > 4) { a.rest = 'hello'; a.pose('hello', 0); await rise(a, n.x, n.hide) }
+      await a.greet()
+    })),
   },
   about: {
-    rest: 'relax', tall: 3, home: (s) => ({ x: mid(s) + .1 * s.scale, y: floor(s) - .33 * s.scale }),
-    play: ({ a, stage }) => on('poke', ({ id }) => {
-      if (id === 'about') void a.run(PRIO.click, async () => { const h = roles.about.home(stage()); await a.leap(h.x, h.y); a.pose('celebrate'); await a.wait(1400); await a.leap(h.x, h.y, .15) })
-    }),
+    rest: 'relax', tall: (s) => s.h * .60, home: (s) => ({ x: s.x + s.w * .60, y: floor(s) - s.h * .055 }),
+    play: ({ a }) => on('poke', ({ id }) => { if (id === 'about') void a.run(PRIO.click, async () => { await a.cheer(); await a.wait(700) }) }),
+  },
+  agents: {
+    rest: 'magic', close: (s) => s.h / 2.72, home: (s) => ({ x: mid(s) - s.w * .06, y: box('[data-anchor="flow"]').y + 3 }),
+    enter: async ({ a, stage }) => { const h = roles.agents.home(stage()); await rise(a, h.x, h.y) }, idle: [show('wink', 2600)],
+    play: ({ a }) => on('agent', ({ state }) => void a.run(state === 'done' ? PRIO.click : PRIO.hover, async () => { a.pose(state === 'think' ? 'think' : state === 'done' ? 'excited' : 'magic', 260); await a.wait(state === 'done' ? 2200 : 1500) })),
   },
   skills: {
-    // He stands behind the first row of skill cards, which hides the lower edge of the picture.
-    rest: 'magic', close: (s) => (s.h - 6) / 275, home: (s) => ({ x: mid(s), y: cardTop('[data-skillcard]') + 6 }),
-    enter: async ({ a, stage }) => { const h = roles.skills.home(stage()); a.at(h.x, h.y + a.size.h); await a.move(h.x, h.y, 650, 'cubic-bezier(.2,1.3,.4,1)') },
-    idle: [show('think', 2400), show('wink', 1800)],
-    play: ({ a }) => all(
-      on('skill', (e) => { if (e) void a.run(PRIO.hover, async () => { if (a.el.dataset.pose !== 'think') a.pose('think'); await a.wait(1600) }) }),
-    ),
+    rest: 'think', close: (s) => s.h / 2.72, home: (s) => ({ x: mid(s), y: box('[data-anchor="skills"]').y + 3 }),
+    enter: async ({ a, stage }) => { const h = roles.skills.home(stage()); await rise(a, h.x, h.y) }, idle: [show('wink', 2400)],
+    play: ({ a }) => on('peek', () => void a.run(PRIO.click, async () => { a.pose('you', 240); await a.wait(1900) })),
   },
   projects: {
-    // He stands on top of the cards.
-    rest: 'hero', tall: 3.1, close: (s) => s.h / 285, home: (s) => ({ x: s.x + s.w * (desktop() ? .62 : .5), y: cardTop('[data-projectcard]') + 5 }),
-    enter: async ({ a, stage }) => { const s = stage(), h = roles.projects.home(s); a.at(s.x - a.full * .5, h.y); await a.go(h.x, 'run'); a.pose('celebrate'); await a.wait(1300) },
-    idle: [show('celebrate', 1300)],
+    rest: 'hero', tall: (s) => s.h * .92, close: (s) => s.h / 2.95, home: (s) => ({ x: s.x + s.w * (desktop() ? .62 : .5), y: box('[data-projectcard]').y + 3 }),
+    enter: async ({ a, stage }) => { const s = stage(), h = roles.projects.home(s); a.clip(null); a.pose('run', 0); a.at(s.x - a.full * .3, h.y); a.show(); await a.go(h.x, 'run'); await a.leap(h.x + a.full * .12, h.y, .12, 'celebrate'); a.pose('hero', 200); await a.wait(200) },
     play: ({ a, stage }) => on('project', ({ el, open }) => {
       if (!open || !desktop()) return
       void a.run(PRIO.click, async () => {
-        // Ducks behind the cards, comes up over the one that was opened, then goes home the same way.
-        const s = stage(), c = boxOf(el), x = c.x + c.w / 2, h = roles.projects.home(s), y = h.y
-        a.clip(y); await a.move(a.x, y + a.size.h + 20, 320, 'ease-in'); a.pose('you', false); a.clip(y); a.at(x, y + a.size.h + 20); await a.move(x, y, 480, 'cubic-bezier(.2,1.3,.4,1)')
-        await a.wait(1900); a.pose('excited'); await a.wait(1500); await a.move(x, y + a.size.h + 20, 320, 'ease-in'); a.pose('hero', false); a.at(h.x, y + a.size.h + 20); await a.move(h.x, y, 420); a.clip(null)
+        const c = boxOf(el), x = c.x + c.w / 2, h = roles.projects.home(stage()), y = h.y
+        await duck(a, y); a.pose('you', 0); await rise(a, x, y); await a.wait(2100); a.pose('wink', 260); await a.wait(1500); await duck(a, y); a.pose('hero', 0); await rise(a, h.x + a.full * .12, y); a.clip(null)
       })
     }),
   },
   websites: {
-    // On wide screens his hand holds the edge of the list; on phones he looks up from behind the flower bed.
-    rest: 'peek', close: (s) => (innerWidth >= 768 ? Math.min(1.35, (s.w * .62) / 145) : s.h * .86 / 235),
-    home: (s) => { const k = roles.websites.close!(s); if (innerWidth >= 768) { const b = siteList(); return { x: b.x + b.w + (145 * k) / 2 - 7 * k, y: floor(s) + 4 } } return { x: mid(s), y: floor(s) + 4 } },
-    enter: async ({ a, stage }) => { const h = roles.websites.home(stage()); a.at(h.x - (innerWidth >= 768 ? a.size.w : 0), h.y + (innerWidth >= 768 ? 0 : a.size.h)); await a.move(h.x, h.y, 700, 'cubic-bezier(.2,1.2,.4,1)') },
-    play: ({ a, stage }) => on('hoverCard', (e) => { if (e && !e.el.hasAttribute('data-projectcard')) void a.run(PRIO.hover, async () => { const h = roles.websites.home(stage()); await a.move(h.x - a.size.w * .16, h.y, 220); await a.move(h.x, h.y, 420, 'cubic-bezier(.2,1.4,.4,1)') }) }),
+    // His hand holds the edge of the list; on phones he looks up from behind the picture's lower edge.
+    rest: 'peek', close: (s) => Math.min(150, s.h / 3.1), home: (s) => { const b = box('[data-anchor="sites"]'), wide = innerWidth >= 768; return { x: wide ? b.x + b.w + roles.websites.close!(s) * .74 : mid(s), y: floor(s) } },
+    enter: async ({ a, stage }) => { const s = stage(), h = roles.websites.home(s), wide = innerWidth >= 768; a.clip(h.y); a.at(wide ? h.x - a.width * .9 : h.x, wide ? h.y : h.y + a.height); a.show(); await a.move(h.x, h.y, 820, 'pop') },
+    play: ({ a, stage }) => on('hoverCard', (e) => { if (e && e.el.closest('#websites')) void a.run(PRIO.hover, async () => { const h = roles.websites.home(stage()); await a.move(h.x - a.width * .10, h.y, 260); await a.move(h.x, h.y, 520, 'pop') }, 'lean', 1.2) }),
   },
-  experience: { rest: 'code', close: (s) => Math.min(1.15, (s.h * .86) / 312), home: (s) => ({ x: mid(s), y: floor(s) + 4 }) },
+  experience: { rest: 'code', close: (s) => Math.min(170, (s.h * .9) / 5.05), home: (s) => ({ x: mid(s), y: floor(s) }) },
   education: {
-    rest: 'hero', tall: 3.3, home: (s) => ({ x: mid(s), y: floor(s) + 6 }), idle: [show('celebrate', 1500)],
-    enter: async ({ a, stage }) => { const s = stage(), h = roles.education.home(s); a.at(h.x - s.scale * 1.7, h.y); await a.go(h.x - s.scale * .7); await a.leap(h.x, h.y); a.pose('celebrate'); await a.wait(1100) },
+    rest: 'hero', tall: (s) => s.h * .56, home: (s) => ({ x: s.x + s.w * .42, y: floor(s) - s.h * .045 }), idle: [async ({ a }) => { await a.cheer() }],
+    enter: async ({ a, stage }) => { const s = stage(), h = roles.education.home(s); a.pose('walk', 0); a.at(s.x - a.full * .3, h.y); a.show(); await a.go(h.x); a.pose('hero', 240); await a.wait(500) },
   },
   contact: {
-    // Stands behind the low wall.
-    rest: 'you', close: (s) => Math.min(1.1, (s.h * .80) / 274), home: (s) => ({ x: mid(s), y: floor(s) - .22 * s.scale }), idle: [show('hello', 2600), show('wink', 2000), show('excited', 1800)],
-    enter: async ({ a, stage }) => { const h = roles.contact.home(stage()); a.clip(h.y); a.at(h.x, h.y + a.size.h); a.pose('hello', false); await a.move(h.x, h.y, 700, 'cubic-bezier(.2,1.3,.4,1)'); a.clip(null); await a.wait(2200) },
-    play: ({ a }) => on('goto', ({ id }) => { if (id === 'contact') void a.run(PRIO.click, async () => { a.pose('hello'); await a.wait(2600) }) }),
+    rest: 'hello', close: (s) => Math.min(130, s.h / 2.65), home: (s) => ({ x: mid(s), y: box('[data-anchor="card"]').y + 3 }), idle: [async ({ a }) => { await a.greet() }, show('you', 2600), show('wink', 2200)],
+    enter: async ({ a, stage }) => { const h = roles.contact.home(stage()); await rise(a, h.x, h.y); await a.greet() },
+    play: ({ a }) => all(on('goto', ({ id }) => { if (id === 'contact') void a.run(PRIO.enter, async () => { await a.greet() }) }), on('reach', () => void a.run(PRIO.hover, async () => { a.pose('wink', 240); await a.wait(1500) }, 'reach', 3))),
   },
 }
+export const greeted = () => emit('helloReady')
