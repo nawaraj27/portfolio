@@ -52,7 +52,7 @@ Every push to `main` runs `.github/workflows/deploy.yml`, which builds the site,
 
 GitHub Pages is free for public repositories. In the repository, **Settings > Pages > Source** must be set to **GitHub Actions**.
 
-The site is served from a folder, not the root of a domain, so the workflow sets `BASE_PATH`. Use `asset()` from `src/lib/asset.ts` for any file in `public/`. To test a published copy, run `SITE_URL=https://nawaraj27.github.io/portfolio/ npm test`.
+The build uses relative paths, so it works in a folder such as `/portfolio/` and at the root of a custom domain without changes. Use `asset()` from `src/lib/asset.ts` for any file in `public/`. To test a published copy, run `SITE_URL=https://nawaraj27.github.io/portfolio/ npm test`.
 
 ## Accessibility
 

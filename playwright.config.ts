@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 // Tests run against the production build: `npm run build` first. Set CHROME_PATH to use an installed Chrome, or SITE_URL to test a published site.
 const launchOptions = { executablePath: process.env.CHROME_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }
-const baseURL = process.env.SITE_URL ?? `http://localhost:4173${process.env.BASE_PATH ?? ''}/`.replace(/\/+$/, '/')
+const baseURL = process.env.SITE_URL ?? 'http://localhost:4173/'
 export default defineConfig({
   testDir: 'tests', timeout: 60_000, workers: process.env.CI ? 2 : 3, fullyParallel: true, reporter: 'list',
   use: { baseURL, launchOptions },

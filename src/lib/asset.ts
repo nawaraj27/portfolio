@@ -1,2 +1,2 @@
-/** Address of a file in public/, wherever the site is hosted. */
-export const asset = (path: string) => import.meta.env.BASE_URL + path
+/** Address of a file in public/, relative to the page so it works wherever the site is hosted. */
+export const asset = (path: string) => `./${path}`
