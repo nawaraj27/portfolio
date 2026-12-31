@@ -14,7 +14,8 @@ const actors = new Set<Actor>()
 let raf = 0, last = 0, mover: Actor | null = null, scripts = 0
 export const pointer = { x: 0, y: 0, on: false }
 function tick(now: number) {
-  const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; let live = false
+  // Real time, so a slow device drops frames instead of moving in slow motion. The limit stops a leap after the tab was hidden.
+  const dt = Math.max(0, Math.min(.25, (now - last) / 1000)); last = now; let live = false
   for (const a of actors) if (!a.frozen && (a.near || a.busy)) { a.update(dt); live = true }
   raf = live ? requestAnimationFrame(tick) : 0
 }

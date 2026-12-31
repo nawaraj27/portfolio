@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test'
 const launchOptions = { executablePath: process.env.CHROME_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }
 const baseURL = process.env.SITE_URL ?? `http://localhost:4173${process.env.BASE_PATH ?? ''}/`.replace(/\/+$/, '/')
 export default defineConfig({
-  testDir: 'tests', timeout: 60_000, workers: 3, fullyParallel: true, reporter: 'list',
+  testDir: 'tests', timeout: 60_000, workers: process.env.CI ? 2 : 3, fullyParallel: true, reporter: 'list',
   use: { baseURL, launchOptions },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, launchOptions } },

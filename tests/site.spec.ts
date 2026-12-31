@@ -41,6 +41,7 @@ test('links point to the right places', async ({ page }) => {
 })
 
 test('hello: he peeks, waves with a still body, and repeated clicks never clash', async ({ page }) => {
+  test.slow()                                                           // three full waves, on machines that may have no graphics card
   await ready(page); const him = page.locator('[data-actor=hero]'), hello = page.getByTestId('hello')
   await expect(him).toHaveAttribute('data-waving', '', { timeout: 15_000 }); await expect(him).not.toHaveAttribute('data-waving', '', { timeout: 10_000 })
   const place = await him.evaluate((e) => e.style.transform)
@@ -51,6 +52,12 @@ test('hello: he peeks, waves with a still body, and repeated clicks never clash'
     expect([...seen]).toEqual([`${place} hello`])                       // he stays on his spot, in one pose, while the arm waves
     await expect(him).not.toHaveAttribute('data-busy', '', { timeout: 10_000 })
   }
+})
+
+test('on a slow device the wave drops frames but keeps its normal speed', async ({ page }) => {
+  await page.addInitScript(() => { window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), 200) })
+  await ready(page); const him = page.locator('[data-actor=hero]')
+  await expect(him).toHaveAttribute('data-waving', '', { timeout: 20_000 }); await expect(him).not.toHaveAttribute('data-waving', '', { timeout: 8_000 })
 })
 
 test('opening a project brings him over to inspect it', async ({ page }) => {
@@ -104,7 +111,8 @@ test('pause freezes him, play brings him back, and the choice is remembered', as
 
 test('reduced motion shows a still character', async ({ browser }) => {
   const p = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage()
-  await ready(p); const a = await state(p, 'hero'); await p.waitForTimeout(800); expect(await state(p, 'hero')).toEqual(a)
+  await ready(p); await expect.poll(async () => (await state(p, 'hero')).visible).toBe(true)
+  const a = await state(p, 'hero'); await p.waitForTimeout(800); expect(await state(p, 'hero')).toEqual(a)
   await expect(p.getByTestId('hello')).toHaveCount(0)
 })
 
