@@ -4,7 +4,7 @@ type State = { pose: string; x: number; y: number; visible: boolean }
 /** Pose and position of one copy of the character. y is where his feet are on the page. */
 const state = (p: Page, id: string) => p.evaluate((k): State => { const e = document.querySelector<HTMLElement>(`[data-actor="${k}"]`)!, r = e.getBoundingClientRect(); return { pose: e.dataset.pose!, x: Math.round(r.x), y: Math.round(r.y + scrollY), visible: getComputedStyle(e).visibility !== 'hidden' } }, id)
 const pose = (p: Page, id: string) => expect.poll(async () => (await state(p, id)).pose, { timeout: 15_000, intervals: [60] })
-const ready = async (p: Page) => { await p.goto('/'); await p.waitForSelector('#world[data-ready]', { state: 'attached' }) }
+const ready = async (p: Page) => { await p.goto('./'); await p.waitForSelector('#world[data-ready]', { state: 'attached' }) }
 const show = (p: Page, id: string) => p.evaluate((k) => document.getElementById(k)!.scrollIntoView({ behavior: 'instant' as ScrollBehavior }), id)
 const sections = ['about', 'agents', 'skills', 'projects', 'websites', 'experience', 'education', 'contact']
 
@@ -26,7 +26,7 @@ test('page loads without errors and every picture is found', async ({ page }) =>
 })
 
 test('navigation reaches every section', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   for (const id of sections) {
     await page.locator(`header a[href="#${id}"]`).click()
     await expect(page.locator(`#${id} h2`)).toBeInViewport({ timeout: 10_000 })
@@ -34,7 +34,7 @@ test('navigation reaches every section', async ({ page }) => {
 })
 
 test('links point to the right places', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   const urls = ['https://github.com/nawaraj27/job-to-you-', 'https://github.com/nawaraj27/job-recommendation-system', 'https://github.com/nawaraj27/paddleocr-', 'https://studiolaxmi.com', 'https://weddingclicknepal.com', 'https://nilkanthapress.com', 'https://vsic.edu.np', 'https://github.com/nawaraj27', 'mailto:gautamnavraj61@gmail.com', 'tel:+9779864298008', 'https://wa.me/9779864298008']
   for (const u of urls) await expect(page.locator(`main a[href="${u}"]`)).toHaveCount(1)
   for (const a of await page.locator('a[target=_blank]').all()) expect(await a.getAttribute('rel')).toContain('noreferrer')
@@ -119,7 +119,7 @@ test('he never covers text or buttons', async ({ page }) => {
 
 
 test('everything is reachable by keyboard', async ({ page }) => {
-  await page.goto('/'); await page.keyboard.press('Tab'); await expect(page.locator('.skip')).toBeFocused()
+  await page.goto('./'); await page.keyboard.press('Tab'); await expect(page.locator('.skip')).toBeFocused()
   const names = new Set<string>()
   for (let i = 0; i < 60; i++) {
     await page.keyboard.press('Tab')
@@ -132,7 +132,7 @@ test('everything is reachable by keyboard', async ({ page }) => {
 })
 
 for (const w of [320, 390, 768, 1024, 1440]) test(`no sideways scrolling at ${w}px`, async ({ page }) => {
-  await page.setViewportSize({ width: w, height: 800 }); await page.goto('/')
+  await page.setViewportSize({ width: w, height: 800 }); await page.goto('./')
   expect(await page.evaluate(() => { const out = [...document.querySelectorAll('main h1, main h2, main h3, main p, main a, main button, main li')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) }).map((e) => e.textContent); return [document.documentElement.scrollWidth - innerWidth, ...out] })).toEqual([0])
 })
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMotion } from '../../hooks/useMotion'
+import { asset } from '../../lib/asset'
 import { on } from '../../lib/bus'
 import { Actor, pointer, type Pose } from './Actor'
 import { boxOf, measureStages, watchLayout, type StageBox } from './layout'
@@ -82,7 +83,7 @@ export function World() {
     <div id="world" aria-hidden="true" data-motion={motion ? 'on' : 'off'} data-ready={stages ? '' : undefined}>
       {stages && Object.entries(stages).map(([id, b]) => (
         <div key={id} className="layer">
-          {SCENES[id] && <div className="frame" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}><img src={`/landscape/${SCENES[id]}.webp`} alt="" loading="lazy" decoding="async" /></div>}
+          {SCENES[id] && <div className="frame" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}><img src={asset(`landscape/${SCENES[id]}.webp`)} alt="" loading="lazy" decoding="async" /></div>}
           {roles[id] && <Performer id={id} stages={stages} motion={motion} />}
         </div>
       ))}

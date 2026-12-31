@@ -46,28 +46,13 @@ npm test
 
 The AI agents walkthrough is a scripted example with sample data. It does not call an AI model, so it needs no key and costs nothing.
 
-## Put it on GitHub
+## Publishing
 
-Create an empty private repository on GitHub, then:
+Every push to `main` runs `.github/workflows/deploy.yml`, which builds the site, tests it and publishes it to GitHub Pages at https://nawaraj27.github.io/nawaraj-portfolio/. If a test fails, the live site stays as it was. Pull requests are built and tested by `check.yml` but not published.
 
-```
-git remote add origin https://github.com/YOUR-NAME/nawaraj-portfolio.git
-git push -u origin main
-```
+GitHub Pages is free for public repositories. In the repository, **Settings > Pages > Source** must be set to **GitHub Actions**.
 
-`.github/workflows/check.yml` then builds and tests every push. It does not publish anything.
-
-## Publish for free with Cloudflare Pages
-
-1. Put the project on GitHub.
-2. In the [Cloudflare dashboard](https://dash.cloudflare.com), open **Workers & Pages** and choose **Create application**.
-3. Continue to **Pages** and import the GitHub repository.
-4. Set the build command to `npm run build` and the output directory to `dist`.
-5. Choose **Save and Deploy**. The site appears at a `pages.dev` address.
-
-After that, every push to `main` updates the site, and other branches get preview addresses. On 31 December 2026 the free plan allowed 500 builds a month, 20,000 files and 25 MiB per file ([limits](https://developers.cloudflare.com/pages/platform/limits)). Cloudflare now suggests Workers for new projects, but Pages still works and is simpler for this site.
-
-To use your own domain later, open the project in Cloudflare, choose **Custom domains** and follow the steps ([guide](https://developers.cloudflare.com/pages/configuration/custom-domains/)). A domain costs money; the `pages.dev` address does not.
+The site is served from a folder, not the root of a domain, so the workflow sets `BASE_PATH`. Use `asset()` from `src/lib/asset.ts` for any file in `public/`. To test a published copy, run `SITE_URL=https://nawaraj27.github.io/nawaraj-portfolio/ npm test`.
 
 ## Accessibility
 

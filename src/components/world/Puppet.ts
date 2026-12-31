@@ -1,3 +1,4 @@
+import { asset } from '../../lib/asset'
 import data from './rig.json'
 
 /**
@@ -40,7 +41,7 @@ type Mesh = { bones: string[]; w: Float32Array; rest: Float32Array; uv: Float32A
 const meshes = new Map<string, Mesh>()
 const info = (p: Pose) => data[p] as { w: number; h: number; layers: string[]; face: Face }
 export const sizeOf = (p: Pose) => ({ w: info(p).w, h: info(p).h })
-export const src = (p: Pose) => `/character/${p}.webp`
+export const src = (p: Pose) => asset(`character/${p}.webp`)
 /** Middle of the eyes and the distance between them: used to line his faces up when one pose fades into the next. */
 export function eyeLine(p: Pose) {
   const [l, r] = info(p).face.eyes, a = [(l.o[0] + l.i[0]) / 2, (l.o[1] + l.i[1]) / 2], b = [(r.o[0] + r.i[0]) / 2, (r.o[1] + r.i[1]) / 2]

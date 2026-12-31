@@ -1,3 +1,4 @@
+import { asset } from '../../lib/asset'
 import { useEffect, useRef } from 'react'
 import { useMotion } from '../../hooks/useMotion'
 
@@ -18,10 +19,10 @@ export function Landscape({ id, evening = false }: { id: string; evening?: boole
   }, [motion, evening])
   return (
     <div ref={root} className="land" data-land={id} data-evening={evening ? '' : undefined} aria-hidden="true">
-      <img className="cloud" src="/landscape/cloud-a.webp" alt="" style={{ top: '9%', left: '-6%', width: 'max(34rem, 52%)', animationPlayState: motion ? 'running' : 'paused' }} loading={evening ? 'lazy' : undefined} />
-      <img className="cloud" src="/landscape/cloud-b.webp" alt="" style={{ top: '20%', right: '-8%', width: 'max(30rem, 46%)', animationDirection: 'alternate-reverse', animationPlayState: motion ? 'running' : 'paused' }} loading={evening ? 'lazy' : undefined} />
+      <img className="cloud" src={asset('landscape/cloud-a.webp')} alt="" style={{ top: '9%', left: '-6%', width: 'max(34rem, 52%)', animationPlayState: motion ? 'running' : 'paused' }} loading={evening ? 'lazy' : undefined} />
+      <img className="cloud" src={asset('landscape/cloud-b.webp')} alt="" style={{ top: '20%', right: '-8%', width: 'max(30rem, 46%)', animationDirection: 'alternate-reverse', animationPlayState: motion ? 'running' : 'paused' }} loading={evening ? 'lazy' : undefined} />
       <div className="land-box">
-        {LAYERS.map(([k, depth]) => <img key={k} data-depth={depth} src={`/landscape/${k}.webp`} srcSet={`/landscape/${k}-s.webp 1400w, /landscape/${k}.webp 2560w`} sizes="max(100vw, 126svh)" alt="" loading={evening ? 'lazy' : undefined} decoding="async" fetchPriority={!evening && k === 'far' ? 'high' : undefined} />)}
+        {LAYERS.map(([k, depth]) => <img key={k} data-depth={depth} src={asset(`landscape/${k}.webp`)} srcSet={`${asset(`landscape/${k}-s.webp`)} 1400w, ${asset(`landscape/${k}.webp`)} 2560w`} sizes="max(100vw, 126svh)" alt="" loading={evening ? 'lazy' : undefined} decoding="async" fetchPriority={!evening && k === 'far' ? 'high' : undefined} />)}
       </div>
       {!evening && <div className="land-veil" />}
     </div>
