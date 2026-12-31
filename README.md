@@ -48,11 +48,11 @@ The AI agents walkthrough is a scripted example with sample data. It does not ca
 
 ## Publishing
 
-Every push to `main` runs `.github/workflows/deploy.yml`, which builds the site, tests it and publishes it to GitHub Pages at https://nawaraj27.github.io/nawaraj-portfolio/. If a test fails, the live site stays as it was. Pull requests are built and tested by `check.yml` but not published.
+Every push to `main` runs `.github/workflows/deploy.yml`, which builds the site, tests it and publishes it to GitHub Pages at https://nawaraj27.github.io/portfolio/. If a test fails, the live site stays as it was. Pull requests are built and tested by `check.yml` but not published.
 
 GitHub Pages is free for public repositories. In the repository, **Settings > Pages > Source** must be set to **GitHub Actions**.
 
-The site is served from a folder, not the root of a domain, so the workflow sets `BASE_PATH`. Use `asset()` from `src/lib/asset.ts` for any file in `public/`. To test a published copy, run `SITE_URL=https://nawaraj27.github.io/nawaraj-portfolio/ npm test`.
+The site is served from a folder, not the root of a domain, so the workflow sets `BASE_PATH`. Use `asset()` from `src/lib/asset.ts` for any file in `public/`. To test a published copy, run `SITE_URL=https://nawaraj27.github.io/portfolio/ npm test`.
 
 ## Accessibility
 
