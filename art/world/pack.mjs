@@ -1,0 +1,5 @@
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dedup, prune, resample, quantize, meshopt, textureCompress, weld } from '@gltf-transform/functions'; import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer'; import sharp from 'sharp'
+await MeshoptEncoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder }); const [a, b, size = '1024'] = process.argv.slice(2), d = await io.read(a)
+await d.transform(dedup({ propertyTypes: ['Accessor','Mesh','Texture','Skin'] }), resample({ tolerance: 3e-4 }), prune({ keepLeaves: true, keepAttributes: false }), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [+size, +size], quality: 84 }), meshopt({ encoder: MeshoptEncoder, level: 'high' })); await io.write(b, d)
+for (const q of d.getRoot().listAnimations()) process.stdout.write(q.getName() + ' ')
+console.log('\n', d.getRoot().listMeshes().map((m) => m.getName() + ':' + m.listPrimitives().reduce((n, p) => n + p.getIndices().getCount() / 3, 0)).join(' '))

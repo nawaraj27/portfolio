@@ -2,7 +2,7 @@
 
 A one-page portfolio with a character who lives in it. He peeks from behind the name, notices the cursor, answers clicks, follows the skill demonstrations, studies the code skyline and walks to the temple as the page scrolls. The character is Nawaraj's own character sheet, cut into 14 poses, sharpened, and moved on joints (shoulders, elbows, wrists, hips, knees, neck, eyelids). He was not redesigned; only small hidden areas, such as cloth behind a moving arm or leg, were filled in.
 
-Between the sections, three openings show a living 3D valley: three small builders with real skeletons walk, chop a tree, fish, play football, cast a spell and launch a sky lantern. A director picks one event at a time. It is separate from the drawn character above and loads only after the page has finished and a valley is near.
+Behind the page lies a 3D valley: a village under the Himalaya, a football ground, a forest, a lake, and one scene for each project, website, skill area, job and school. Ten people live there with their own routines, and the camera travels through it as the page scrolls. Ten small games can be played in it. Where 3D cannot run, a painted landscape takes its place and everything else stays the same.
 
 Built with React, TypeScript, Vite, Tailwind CSS, Three.js and React Three Fiber. There is no server, database or secret key.
 
@@ -36,9 +36,11 @@ npm test
 | Skill demonstrations | `src/components/skills/` |
 | Project cards, code skyline, match score | `src/components/projects/` |
 | What he does in each section, on click and on scroll | `src/components/world/roles.ts` |
-| The valley's events, director and camera | `src/world3d/Valley.ts` |
-| Valley ground, trees, pond, pagoda | `src/world3d/scenery.ts` |
-| How a 3D builder moves, looks and blinks | `src/world3d/Person.ts` |
+| Where places are, and how the camera frames them | `src/world3d/map.ts` and `Director.ts` |
+| What happens in each place | `src/world3d/spots/` |
+| The games, and their texts | `src/world3d/games/` and `src/content/games.ts` |
+| Who the people are, and how they move | `src/world3d/crew.ts` and `Someone.ts` |
+| Land, trees, grass, water, sky, animals | `src/world3d/land.ts`, `sky.ts`, `fauna.ts` |
 | AI agents walkthrough (its text) | `agentNodes` and `agentDemos` in `src/content/portfolio.ts` |
 | Mountain layers and how they move | `src/components/world/Landscape.tsx` |
 | How he waves, walks, runs and breathes | `src/components/world/motion.ts` |
@@ -73,6 +75,9 @@ The build uses relative paths, so it works in a folder such as `/portfolio/` and
 
 - **Pause character** stops all movement, and the choice is remembered.
 - Visitors whose device asks for reduced motion see still poses.
+- `?world=off` at the end of the address shows the painted page, and `?world=full` keeps the valley moving on a slow machine. Devices that ask to save data get the painted page.
+- With reduced motion, or after Pause, the valley is a still picture that follows the scroll, and the games are hidden.
+- A machine too slow for the valley first gets simpler pictures, then still ones.
 - Without WebGL he still appears and changes pose, but his joints do not bend.
 - Movement tied to scrolling uses the browser's own scroll timelines. Browsers without them show the finished state, and nothing takes over the scroll wheel.
 - All text is in the page before any script runs, and he always stays behind text and buttons.
@@ -81,11 +86,11 @@ The build uses relative paths, so it works in a folder such as `/portfolio/` and
 
 - He is drawn artwork on joints, not a 3D model, so he cannot turn around or be seen from behind.
 - He waves in close-up only, because his full-body drawing has crossed arms.
-- The mountains are pictures rendered from a 3D scene, in layers that move at different speeds. The camera cannot fly through them.
+- On the painted page, the mountains are pictures in layers that move at different speeds.
 - He always walks to the right, because mirroring the pictures would reverse the logo on his hoodie.
 - The coding pose keeps the "Coding..." label from the sheet, because it overlaps his shoes.
 - Automated tests use Chrome only. Safari, Firefox and real phones still need a manual look.
 
 ## 3D sources
 
-`public/world/builder.glb` is built in Blender. Its body started from the VRoid `HairSample_Male` model and its moves come from KayKit Character Animations 1.1; both are released under CC0. The head, hair, outfit, tools and scenery were made for this site.
+`docs/research.md` lists every repository studied, every model used and its licence. All models in the site are CC0. `art/world/` holds the scripts that built them. After changing the village, run `node dev/poster.mjs` to renew the picture shown while the 3D loads.
