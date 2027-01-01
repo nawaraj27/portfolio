@@ -2,7 +2,9 @@
 
 A one-page portfolio with a character who lives in it. He peeks from behind the name, notices the cursor, answers clicks, follows the skill demonstrations, studies the code skyline and walks to the temple as the page scrolls. The character is Nawaraj's own character sheet, cut into 14 poses, sharpened, and moved on joints (shoulders, elbows, wrists, hips, knees, neck, eyelids). He was not redesigned; only small hidden areas, such as cloth behind a moving arm or leg, were filled in.
 
-Built with React, TypeScript, Vite and Tailwind CSS. There is no server, database or secret key.
+Between the sections, three openings show a living 3D valley: three small builders with real skeletons walk, chop a tree, fish, play football, cast a spell and launch a sky lantern. A director picks one event at a time. It is separate from the drawn character above and loads only after the page has finished and a valley is near.
+
+Built with React, TypeScript, Vite, Tailwind CSS, Three.js and React Three Fiber. There is no server, database or secret key.
 
 ## Run it
 
@@ -34,6 +36,9 @@ npm test
 | Skill demonstrations | `src/components/skills/` |
 | Project cards, code skyline, match score | `src/components/projects/` |
 | What he does in each section, on click and on scroll | `src/components/world/roles.ts` |
+| The valley's events, director and camera | `src/world3d/Valley.ts` |
+| Valley ground, trees, pond, pagoda | `src/world3d/scenery.ts` |
+| How a 3D builder moves, looks and blinks | `src/world3d/Person.ts` |
 | AI agents walkthrough (its text) | `agentNodes` and `agentDemos` in `src/content/portfolio.ts` |
 | Mountain layers and how they move | `src/components/world/Landscape.tsx` |
 | How he waves, walks, runs and breathes | `src/components/world/motion.ts` |
@@ -80,3 +85,7 @@ The build uses relative paths, so it works in a folder such as `/portfolio/` and
 - He always walks to the right, because mirroring the pictures would reverse the logo on his hoodie.
 - The coding pose keeps the "Coding..." label from the sheet, because it overlaps his shoes.
 - Automated tests use Chrome only. Safari, Firefox and real phones still need a manual look.
+
+## 3D sources
+
+`public/world/builder.glb` is built in Blender. Its body started from the VRoid `HairSample_Male` model and its moves come from KayKit Character Animations 1.1; both are released under CC0. The head, hair, outfit, tools and scenery were made for this site.

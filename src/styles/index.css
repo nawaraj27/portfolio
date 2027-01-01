@@ -53,6 +53,15 @@ p { text-wrap: pretty; margin: 0; }
 .land[data-evening] { background: linear-gradient(180deg, #f7efe0 0%, #f8dcb4 40%, #eeb06c 80%); }
 .land[data-evening] .land-box { transform: scaleX(-1); filter: sepia(.18) saturate(1.12) brightness(.95); }
 .land[data-evening]::before { left: 80%; bottom: 34%; }
+/* Openings between sections where the living 3D valley shows. The painted layers stand in until it is ready. */
+.valley { position: relative; z-index: 2; height: clamp(18rem, 40vw, 33rem); overflow: hidden; pointer-events: none; background: linear-gradient(180deg, var(--from) 0%, #fbe9cb 42%, #f6d3a2 80%); }
+.valley > img { position: absolute; inset: auto 0 0 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; transition: opacity .7s; }
+.valley:has(.valley-host[data-ready]) > img { opacity: 0; }
+.valley-host { position: absolute; inset: 0; opacity: 0; transition: opacity .7s; }
+.valley-host canvas { mask-image: linear-gradient(transparent, #000 16%); }
+.valley-host[data-ready] { opacity: 1; }
+.valley > .ridge { z-index: 3; bottom: -1px; }
+.valley-hit { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; }
 .lamp { position: absolute; left: 25%; bottom: -6rem; width: 56rem; height: 42rem; translate: -50% 0; background: radial-gradient(closest-side, rgb(244 180 119 / .30), rgb(217 154 67 / .10) 55%, transparent); }
 @media (max-width: 1023px) { .lamp { left: 50%; } .land { --focus: 80%; } }
 [data-motion='off'] * { transition: none !important; }

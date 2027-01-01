@@ -1,6 +1,5 @@
 import { Fragment, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import { skills } from '../../content/portfolio'
-import { Ridge } from '../ui/Ridge'
 import { demo } from './demo'
 import { Backend } from './Backend'
 import { Databases } from './Databases'
@@ -22,7 +21,7 @@ export function Skills() {
   const choose = (el: HTMLElement, name: string) => { if (name === at) return; held.current = { el, top: el.getBoundingClientRect().top }; setAt(name); demo('busy') }
   return (
     <section id="skills" className="section" aria-labelledby="skills-h">
-      <div className="backdrop bg-cream"><Ridge color="#f8c793" /></div>
+      <div className="backdrop bg-cream" />
       <div className="content wrap pt-24 pb-28 lg:pt-32">
         <div className="grid items-end gap-x-8 md:grid-cols-[1fr_20rem]">
           <div className="pb-8 md:pb-14">

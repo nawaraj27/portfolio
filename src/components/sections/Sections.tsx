@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { about, education, experience, person, sites } from '../../content/portfolio'
 import { emit } from '../../lib/bus'
 import { Icon } from '../ui/Icon'
-import { Ridge } from '../ui/Ridge'
 import { Records } from './Records'
 import { Landscape } from '../world/Landscape'
 
@@ -11,7 +10,7 @@ const External = () => <span className="sr-only"> (opens in a new tab)</span>
 export function About() {
   return (
     <section id="about" className="section" aria-labelledby="about-h">
-      <div className="backdrop bg-paper"><Ridge color="var(--color-dark)" /></div>
+      <div className="backdrop bg-paper" />
       <div className="content wrap grid items-center gap-x-20 gap-y-12 py-24 lg:grid-cols-[1fr_1.05fr] lg:py-32">
         <div>
           <h2 id="about-h" className="h-section">About me</h2>
@@ -27,7 +26,7 @@ export function About() {
 export function Websites() {
   return (
     <section id="websites" className="section" aria-labelledby="websites-h">
-      <div className="backdrop bg-paper"><Ridge color="var(--color-dark)" shape={1} /></div>
+      <div className="backdrop bg-paper" />
       <div className="content wrap grid items-end gap-y-10 py-24 md:grid-cols-[1.25fr_1fr] lg:py-32">
         <div className="relative md:pb-10">
           <h2 id="websites-h" className="h-section">Live websites</h2>

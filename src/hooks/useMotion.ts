@@ -15,4 +15,5 @@ export function setMotion(on: boolean) {
   try { localStorage.setItem(KEY, choice) } catch { /* keep it for this visit only */ }
   notify()
 }
-export const useMotion = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, motionOn, () => true)
+export const onMotion = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
+export const useMotion = () => useSyncExternalStore(onMotion, motionOn, () => true)

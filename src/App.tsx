@@ -1,4 +1,5 @@
 import { World } from './components/world/World'
+import { LivingValley, ValleyBand } from './components/world/ValleyBand'
 import { Nav } from './components/navigation/Nav'
 import { Hero } from './components/sections/Hero'
 import { Agents } from './components/sections/Agents'
@@ -13,8 +14,15 @@ export function App() {
       <Nav />
       <main id="page">
         <World />
-        <Hero /><About /><Agents /><Skills /><Projects /><Websites /><Experience /><Education /><Contact />
+        <Hero /><About />
+        <ValleyBand id="one" from="var(--color-paper)" next="var(--color-dark)" />
+        <Agents /><Skills />
+        <ValleyBand id="two" from="var(--color-cream)" next="#f8c793" shape={1} />
+        <Projects /><Websites />
+        <ValleyBand id="three" from="var(--color-paper)" next="var(--color-dark)" />
+        <Experience /><Education /><Contact />
       </main>
+      <LivingValley />
       <QuickContact />
     </>
   )
