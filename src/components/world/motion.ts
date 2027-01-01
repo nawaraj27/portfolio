@@ -1,7 +1,7 @@
 import { apply, matrices, RIGS, sizeOf, type Frame, type Moves, type Pose } from './Puppet'
 
 /** How each pose moves. t: seconds since the pose began. look: where he is looking, -1 to 1. energy: how lively, 0 to 1. */
-export type Mood = { look: number; tilt: number; smile: number; greet: number; gait: number; land: number }
+export type Mood = { look: number; tilt: number; smile: number; greet: number; gait: number; land: number; sway: number; boop: number; spark: number }
 const S = Math.sin, PI2 = Math.PI * 2
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x))
 export const ease = (x: number) => { const t = clamp(x); return t * t * (3 - 2 * t) }
@@ -71,6 +71,9 @@ export function animate(p: Pose, t: number, m: Mood): Frame {
     case 'hero': { const l = m.land; B.legs = { sy: 1 - .045 * l }; B.hips = { r: .25 * drift, dx: 1.6 * drift, dy: 5 * l }; B.chest = { sy: 1 + .007 * b, r: .4 * drift + look * .3 }; B.head = { r: look * 1.8 + .8 * slow, dy: -1.6 * b + 6 * l }; break }
     case 'walk': case 'run': f.bones = step(p, m.gait); f.turn = .12 * S(t); f.nod = 0; break
   }
+  // Scrolling carries his head along for a moment, a tap makes him glance up, and a spark brightens what he works on.
+  if (p !== 'walk' && p !== 'run' && B.head) { B.head.r = (B.head.r ?? 0) + m.sway * 2.6; f.nod = (f.nod ?? 0) - m.sway * .55 - m.boop * .5 }
+  if (f.glow !== undefined) f.glow += m.spark * .5
   return f
 }
 const bellTime = (t: number, c: number, w: number) => Math.exp(-(((t - c) / w) ** 2))

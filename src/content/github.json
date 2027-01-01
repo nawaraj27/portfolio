@@ -1,0 +1,329 @@
+{
+ "repos": {
+  "job-to-you-": {
+   "stars": 0,
+   "forks": 0,
+   "updated": "2026-10-03",
+   "branch": "main",
+   "files": 984,
+   "languages": [
+    {
+     "name": "Python",
+     "files": 712
+    },
+    {
+     "name": "HTML",
+     "files": 186
+    },
+    {
+     "name": "CSS",
+     "files": 2
+    },
+    {
+     "name": "JavaScript",
+     "files": 1
+    }
+   ],
+   "groups": [
+    {
+     "name": "Templates",
+     "path": "templates",
+     "code": 0,
+     "tests": 0,
+     "pages": 185,
+     "other": 0
+    },
+    {
+     "name": "Resumes",
+     "path": "apps/resumes",
+     "code": 63,
+     "tests": 23,
+     "pages": 0,
+     "other": 5
+    },
+    {
+     "name": "Interviews",
+     "path": "apps/interviews",
+     "code": 31,
+     "tests": 21,
+     "pages": 0,
+     "other": 4
+    },
+    {
+     "name": "Billing",
+     "path": "apps/billing",
+     "code": 34,
+     "tests": 14,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Common",
+     "path": "apps/common",
+     "code": 32,
+     "tests": 15,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Notifications",
+     "path": "apps/notifications",
+     "code": 26,
+     "tests": 12,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Core",
+     "path": "apps/core",
+     "code": 25,
+     "tests": 12,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Applications",
+     "path": "apps/applications",
+     "code": 19,
+     "tests": 17,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Scripts",
+     "path": "scripts",
+     "code": 33,
+     "tests": 0,
+     "pages": 0,
+     "other": 2
+    },
+    {
+     "name": "Docs",
+     "path": "docs",
+     "code": 0,
+     "tests": 0,
+     "pages": 0,
+     "other": 33
+    },
+    {
+     "name": "Accounts",
+     "path": "apps/accounts",
+     "code": 24,
+     "tests": 8,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Candidate portal",
+     "path": "portals/candidate",
+     "code": 22,
+     "tests": 10,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Candidates",
+     "path": "apps/candidates",
+     "code": 17,
+     "tests": 13,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Companies",
+     "path": "apps/companies",
+     "code": 15,
+     "tests": 13,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Taxonomy",
+     "path": "apps/taxonomy",
+     "code": 21,
+     "tests": 6,
+     "pages": 1,
+     "other": 0
+    },
+    {
+     "name": "Other files",
+     "path": "",
+     "code": 129,
+     "tests": 58,
+     "pages": 2,
+     "other": 39
+    }
+   ]
+  },
+  "job-recommendation-system": {
+   "stars": 0,
+   "forks": 0,
+   "updated": "2026-06-24",
+   "branch": "main",
+   "files": 103,
+   "languages": [
+    {
+     "name": "Python",
+     "files": 64
+    },
+    {
+     "name": "JavaScript",
+     "files": 23
+    },
+    {
+     "name": "HTML",
+     "files": 1
+    },
+    {
+     "name": "CSS",
+     "files": 1
+    }
+   ],
+   "groups": [
+    {
+     "name": "Pages",
+     "path": "frontend/src/pages",
+     "code": 0,
+     "tests": 0,
+     "pages": 11,
+     "other": 0
+    },
+    {
+     "name": "AI engine",
+     "path": "backend/apps/ai_engine",
+     "code": 10,
+     "tests": 0,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "CMS",
+     "path": "backend/apps/cms",
+     "code": 10,
+     "tests": 0,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Resumes",
+     "path": "backend/apps/resumes",
+     "code": 9,
+     "tests": 0,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Applications",
+     "path": "backend/apps/applications",
+     "code": 7,
+     "tests": 0,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Jobs",
+     "path": "backend/apps/jobs",
+     "code": 7,
+     "tests": 0,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Other files",
+     "path": "",
+     "code": 27,
+     "tests": 0,
+     "pages": 8,
+     "other": 14
+    }
+   ]
+  },
+  "paddleocr-": {
+   "stars": 0,
+   "forks": 0,
+   "updated": "2026-06-28",
+   "branch": "master",
+   "files": 135,
+   "languages": [
+    {
+     "name": "Python",
+     "files": 100
+    },
+    {
+     "name": "HTML",
+     "files": 16
+    },
+    {
+     "name": "JavaScript",
+     "files": 6
+    },
+    {
+     "name": "Shell",
+     "files": 2
+    },
+    {
+     "name": "CSS",
+     "files": 1
+    }
+   ],
+   "groups": [
+    {
+     "name": "Templates",
+     "path": "templates",
+     "code": 0,
+     "tests": 0,
+     "pages": 16,
+     "other": 0
+    },
+    {
+     "name": "Processing",
+     "path": "apps/processing",
+     "code": 14,
+     "tests": 0,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Users",
+     "path": "apps/users",
+     "code": 14,
+     "tests": 0,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Core",
+     "path": "apps/core",
+     "code": 12,
+     "tests": 0,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Stores",
+     "path": "apps/stores",
+     "code": 10,
+     "tests": 0,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Uploads",
+     "path": "apps/uploads",
+     "code": 10,
+     "tests": 0,
+     "pages": 0,
+     "other": 0
+    },
+    {
+     "name": "Other files",
+     "path": "",
+     "code": 43,
+     "tests": 5,
+     "pages": 1,
+     "other": 10
+    }
+   ]
+  }
+ }
+}

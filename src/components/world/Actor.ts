@@ -12,10 +12,15 @@ const EYES_UP = 495 / 304                                    // height of his ey
 type Task = { t: number; ms: number; step: (u: number) => void; ok: () => void; no: (e: Error) => void }
 const actors = new Set<Actor>()
 let raf = 0, last = 0, mover: Actor | null = null, scripts = 0
-export const pointer = { x: 0, y: 0, on: false }
+export const pointer = { x: 0, y: 0, on: false, moved: 0 }
+/** How fast the page is scrolling, in screens per second, smoothed. Every copy leans into it a little. */
+let sway = 0, lastY = 0
+/** The copies drawn near the screen, for finding the one a visitor points at. */
+export const nearby = () => [...actors].filter((a) => a.near && a.visible && !a.frozen)
 function tick(now: number) {
   // Real time, so a slow device drops frames instead of moving in slow motion. The limit stops a leap after the tab was hidden.
   const dt = Math.max(0, Math.min(.25, (now - last) / 1000)); last = now; let live = false
+  if (dt) { const v = (scrollY - lastY) / innerHeight / dt; lastY = scrollY; sway += (Math.max(-1, Math.min(1, v * .5)) - sway) * (1 - Math.exp(-dt * 7)) }
   for (const a of actors) if (!a.frozen && (a.near || a.busy)) { a.update(dt); live = true }
   raf = live ? requestAnimationFrame(tick) : 0
 }
@@ -42,8 +47,13 @@ export class Actor {
   private old: { p: Pose; t: number } | null = null
   private fade = 1
   private fadeMs = 220
-  private mood: Mood = { look: 0, tilt: 0, smile: 0, greet: -1, gait: 0, land: 0 }
+  private mood: Mood = { look: 0, tilt: 0, smile: 0, greet: -1, gait: 0, land: 0, sway: 0, boop: 0, spark: 0 }
   private smile = 0
+  private boopV = 0
+  /** Where he looks when the cursor is away or resting: mostly straight ahead, sometimes around him. */
+  private gaze = { x: 0, y: 0, until: 4 }
+  /** Called every frame while he is near the screen and free, so a section can tie him to scrolling. */
+  follow: (() => void) | null = null
   private blinkAt = 1.5
   private blinkT = -1
 
@@ -72,6 +82,15 @@ export class Actor {
   soft = false
   show() { this.el.style.visibility = 'visible'; if (this.frozen) this.paint(); else wake() }
   hide() { this.el.style.visibility = 'hidden' }
+  /** Whether a point on the page is on his visible body, or within reach of it. */
+  touches(px: number, py: number, reach = 0) {
+    const p = this.now.p, half = (FULL[p] || p === 'code' || p === 'peek' ? this.width * .42 : this.close * .85) + reach, cut = this.slot.style.height.endsWith('px') ? parseFloat(this.slot.style.height) : Infinity
+    return Math.abs(px - this.x) < half && py > this.y - this.height * .97 - reach && py < Math.min(this.y, cut) + reach
+  }
+  /** A soft tap: he dips and springs back. */
+  boop(force = 1) { this.boopV += 9 * force; wake() }
+  onTap: (() => void) | null = null
+  spark() { this.mood.spark = 1 }
   get visible() { return this.el.style.visibility !== 'hidden' }
   get busy() { return this.script !== 0 }
 
@@ -123,13 +142,18 @@ export class Actor {
     this.blinkAt -= dt; if (this.blinkAt < 0) { this.blinkT = 0; this.blinkAt = Math.random() < .18 ? .32 : 2.2 + Math.random() * 3.6 }
     if (this.blinkT >= 0) { this.blinkT += dt; if (this.blinkT > .24) this.blinkT = -1 }
     if (!this.near) return
-    // His head follows the visitor's cursor, gently.
-    let lx = 0, ly = 0
-    if (pointer.on) { const eye = this.y - this.height * .7; lx = Math.max(-1, Math.min(1, (pointer.x + scrollX - this.x) / 420)); ly = Math.max(-1, Math.min(1, (pointer.y + scrollY - eye) / 380)) }
-    const c = 1 - Math.exp(-dt * 5); m.look += (lx - m.look) * c; m.tilt += (ly - m.tilt) * c; m.smile += (this.smile - m.smile) * c
+    if (this.follow && !this.busy && this.visible) this.follow()
+    // His head follows the visitor's cursor, gently. When the cursor rests, he goes back to looking around on his own.
+    const g = this.gaze; g.until -= dt; if (g.until < 0) { const away = Math.random() < .45; g.x = away ? (Math.random() < .5 ? -1 : 1) * (.4 + Math.random() * .4) : 0; g.y = away ? Math.random() * .6 - .2 : 0; g.until = away ? 1.2 + Math.random() * 1.6 : 3 + Math.random() * 5 }
+    let lx = g.x, ly = g.y
+    if (pointer.on && performance.now() - pointer.moved < 4000) { const eye = this.y - this.height * .7; lx = Math.max(-1, Math.min(1, (pointer.x + scrollX - this.x) / 420)); ly = Math.max(-1, Math.min(1, (pointer.y + scrollY - eye) / 380)) }
+    const c = 1 - Math.exp(-dt * 5); m.look += (lx - m.look) * c; m.tilt += (ly - m.tilt) * c; m.smile += (this.smile - m.smile) * c; m.sway = sway; m.spark *= Math.exp(-dt * 2.2)
+    this.boopV += (-120 * m.boop - 11 * this.boopV) * dt; m.boop = dt > .06 ? 0 : m.boop + this.boopV * dt; if (dt > .06) this.boopV = 0
+    const b = m.boop; this.canvas.style.transform = Math.abs(b) > .002 ? `scale(${(1 + b * .07).toFixed(4)}, ${(1 - b * .09).toFixed(4)})` : ''
     if (this.visible) this.paint()
   }
-  smileFor(on: boolean) { this.smile = on ? .8 : 0 }
+  /** 0 when nobody is close, 1 when the cursor is on him. */
+  smileFor(k: number) { this.smile = k * .8 }
 
   private paint() {
     const p = this.now.p, tall = Math.max(this.full * 1.34, this.close * (this.rest === 'code' ? 5.2 : 3.6)), wide = Math.max(this.full * 1.25, this.close * (this.now.p === 'hello' ? 6 : 4.2)), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(wide * dpr), H = Math.round(tall * dpr)

@@ -52,17 +52,21 @@ export const skills = [
   { name: 'Tools', items: ['Docker', 'Git', 'GitHub', 'cPanel'] },
 ]
 
+/** repo is the repository's name on GitHub. File counts, languages and dates come from github.json. Every point below was read from the code itself. */
 export const projects = [
-  { id: 'careerai', name: 'CareerAI', kind: 'CV recommendation system', summary: 'Reads a CV, matches it to jobs and helps prepare for the interview.',
-    flow: ['CV', 'Match', 'Prepare'],
-    features: ['CV analysis', 'Job matching', 'Interview preparation', 'Vector search', 'Celery and Redis'], url: 'https://github.com/nawaraj27/job-to-you-' },
-  { id: 'skill-analyzer', name: 'AI Skill Analyzer', kind: 'CV scoring and job ranking', summary: 'Scores CVs with AI, ranks jobs and writes interview questions.',
-    flow: ['CV', 'Score', 'Rank'],
-    features: ['AI-powered CV scoring', 'Job ranking', 'Interview question generation', 'Django REST and React'], url: 'https://github.com/nawaraj27/job-recommendation-system' },
-  { id: 'invoice-extractor', name: 'Invoice Data Extractor', kind: 'Photo to structured data', summary: 'Turns a photo of an invoice into data you can analyse and export.',
-    flow: ['Photo', 'Data', 'Excel'],
-    features: ['Invoice photo extraction', 'Structured data', 'Analytics', 'Excel export'], url: 'https://github.com/nawaraj27/paddleocr-' },
+  { id: 'careerai', repo: 'job-to-you-', name: 'CareerAI', kind: 'CV recommendation system', summary: 'Reads a CV, matches it to jobs and helps prepare for the interview.',
+    flow: ['CV', 'Match', 'Prepare'], stack: ['Django', 'PostgreSQL', 'Vector search', 'Celery', 'Redis', 'HTMX', 'Tailwind CSS'],
+    points: ['Match scores are plain arithmetic, so a candidate can see exactly why a job fits.', 'Uploaded files are identified by their bytes, never by their name.', 'Every AI call passes one pipeline with a quota, a cache and a fallback.'] },
+  { id: 'skill-analyzer', repo: 'job-recommendation-system', name: 'AI Skill Analyzer', kind: 'CV scoring and job ranking', summary: 'Scores CVs with AI, ranks jobs and writes interview questions.',
+    flow: ['CV', 'Score', 'Rank'], stack: ['Django REST Framework', 'React', 'Gemini API', 'Celery', 'PostgreSQL'],
+    points: ['Reads PDF and Word CVs in the background, so nobody waits on an upload.', 'Falls back to simple rules when no AI key is set, so it always runs.', 'Separate permissions for admins and approved company members.'] },
+  { id: 'invoice-extractor', repo: 'paddleocr-', name: 'Invoice Data Extractor', kind: 'Photo to structured data', summary: 'Turns a photo of an invoice into data you can analyse and export.',
+    flow: ['Photo', 'Data', 'Excel'], stack: ['Django REST Framework', 'Gemini API', 'Celery', 'Redis', 'Three.js'],
+    points: ['Reads invoices in Nepali and English.', 'Accepts an AI answer only after checking it against a fixed schema.', 'Exports to CSV, Excel and JSON, with an analytics dashboard.'] },
 ]
+
+/** How CareerAI weighs a match. Copied from apps/matching/scoring.py in its repository. */
+export const matchWeights = { skills: 50, experience: 20, domain: 10, location: 8, salary: 7, recency: 5 }
 
 export const sites = [
   { name: 'Studio Laxmi', url: 'https://studiolaxmi.com' },

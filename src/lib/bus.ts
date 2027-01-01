@@ -4,7 +4,10 @@ export type Events = {
   goto: { id: string }
   project: { el: HTMLElement; open: boolean }
   hoverCard: { el: HTMLElement } | null
-  peek: { el: HTMLElement }
+  /** Something happened in a skill demonstration. */
+  demo: { mood: 'busy' | 'ok' | 'bad' }
+  /** The visitor is looking at a building in the code skyline. */
+  inspect: undefined
   poke: { id: string }
   helloReady: undefined
   /** The AI agent walkthrough moved to a new step. */

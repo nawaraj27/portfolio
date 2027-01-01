@@ -2,7 +2,9 @@ import { World } from './components/world/World'
 import { Nav } from './components/navigation/Nav'
 import { Hero } from './components/sections/Hero'
 import { Agents } from './components/sections/Agents'
-import { About, Contact, Education, Experience, Projects, QuickContact, Skills, Websites } from './components/sections/Sections'
+import { About, Contact, Education, Experience, QuickContact, Websites } from './components/sections/Sections'
+import { Skills } from './components/skills/Skills'
+import { Projects } from './components/projects/Projects'
 
 export function App() {
   return (

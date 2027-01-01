@@ -1,4 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+/** The facts this copy of the site was built with. A published copy is compared with the file the project holds. */
+const facts = JSON.parse(readFileSync('src/content/github.json', 'utf8')) as { repos: Record<string, { files: number; groups: { name: string; path: string }[] }> }
 
 type State = { pose: string; x: number; y: number; visible: boolean }
 /** Pose and position of one copy of the character. y is where his feet are on the page. */
@@ -67,16 +71,65 @@ test('on a slow device the wave drops frames but keeps its normal speed', async 
 test('opening a project brings him over to inspect it', async ({ page }) => {
   await ready(page); await show(page, 'projects'); await pose(page, 'projects').toBe('run'); await pose(page, 'projects').toBe('celebrate'); await pose(page, 'projects').toBe('hero')
   await expect(page.locator('[data-actor=projects]')).not.toHaveAttribute('data-busy', '', { timeout: 10_000 })
-  const card = page.locator('#projects article').first(), b = card.getByRole('button'); await b.click()
-  await expect(b).toHaveAttribute('aria-expanded', 'true'); await expect(card.getByText('Vector search')).toBeVisible()
+  const card = page.locator('#projects article').nth(1), b = card.getByRole('button'); await b.click()
+  await expect(b).toHaveAttribute('aria-expanded', 'true'); await expect(card.getByText('Falls back to simple rules')).toBeVisible()
   await pose(page, 'projects').toBe('you'); const box = (await card.boundingBox())!, x = (await state(page, 'projects')).x
   expect(x).toBeGreaterThan(box.x); expect(x).toBeLessThan(box.x + box.width)
-  await b.click(); await expect(card.getByText('Vector search')).toBeHidden(); await pose(page, 'projects').toBe('hero')
+  await b.click(); await expect(card.getByText('Falls back to simple rules')).toBeHidden(); await pose(page, 'projects').toBe('hero')
 })
 
-test('skills: he thinks, and points at the visitor when a row is clicked', async ({ page }) => {
-  await ready(page); await show(page, 'skills'); await pose(page, 'skills').toBe('think'); await expect(page.locator('[data-actor=skills]')).not.toHaveAttribute('data-busy', '')
-  await page.locator('[data-skillcard]').first().click(); await pose(page, 'skills').toBe('you'); await pose(page, 'skills').toBe('think')
+test('the code skyline shows every file that GitHub reports @phone', async ({ page }) => {
+  await page.goto('./')
+  for (const [name, r] of Object.entries(facts.repos)) {
+    const sky = page.getByTestId(`skyline-${name}`), drawn = await sky.locator('path').evaluateAll((p) => p.reduce((n, e) => n + e.getAttribute('d')!.split('M').length - 1, 0))
+    expect(drawn).toBe(r.files); await expect(sky.locator('.tower')).toHaveCount(r.groups.length)
+  }
+  const first = page.getByTestId('skyline-job-to-you-'), g = facts.repos['job-to-you-'].groups.find((x) => x.path)!, link = first.getByRole('link').first()
+  await expect(link).toHaveAttribute('href', `https://github.com/nawaraj27/job-to-you-/tree/main/${g.path}`); await link.focus(); await expect(first.locator('figcaption')).toContainText(`${g.name}:`)
+  await expect(page.getByTestId('facts').first()).toContainText('Python'); await expect(page.locator('#projects')).not.toContainText('0 stars')
+})
+
+test('match score follows the rules of CareerAI @phone', async ({ page }) => {
+  await ready(page); await page.getByRole('button', { name: 'Try its scoring' }).click(); const box = page.getByTestId('match'), score = box.getByTestId('score')
+  await expect(score).toHaveText('92'); await expect(box).toContainText('Strong match')          // 5 of 6 skill points: 41.7, and everything else in full
+  await box.getByRole('button', { name: 'Docker' }).click(); await expect(score).toHaveText('100')
+  await box.getByRole('button', { name: 'Python' }).click(); await expect(score).toHaveText('83'); await expect(box).toContainText('Partial match'); await expect(box).toContainText('A required skill is missing')
+  await box.getByRole('slider').fill('0'); await expect(score).toHaveText('63')
+})
+
+test('skills: every group is listed and has a working demonstration @phone', async ({ page }) => {
+  test.slow(); await ready(page); await show(page, 'skills'); await pose(page, 'skills').toBe('think'); await expect(page.locator('[data-actor=skills]')).not.toHaveAttribute('data-busy', '')
+  const box = page.locator('#skills'), demo = page.getByTestId('demo'), group = (n: string) => box.locator('.group-row').filter({ hasText: n }).click(), press = (n: string) => demo.getByRole('button', { name: n }).click(), now = demo.locator('li[data-state=now]')
+  await press('Send the request'); await expect(now).toContainText('202 Accepted', { timeout: 15_000 }); await expect(now).toContainText('200 OK', { timeout: 15_000 }); await pose(page, 'skills').toBe('excited'); await pose(page, 'skills').toBe('think')
+  await press('Expired token'); await press('Send the request'); await expect(now).toContainText('401 Unauthorized', { timeout: 15_000 })
+  await group('Payments'); await expect(demo.getByTestId('verdict')).toContainText('They match'); await press('Someone edits'); await expect(demo.getByTestId('verdict')).toContainText('do not match')
+  await group('Databases'); await press('Who still owes'); await expect(demo.locator('[role=row][data-out=false]')).toHaveCount(3); await press('Total per client'); await expect(demo.locator('[role=row][data-out=false]')).toHaveCount(3); await expect(demo.getByRole('cell', { name: '3,800' })).toBeVisible()
+  await group('Frontend'); await press('React'); await press('Mark Website'); await expect(demo.getByText('Rs 900 to collect')).toBeVisible(); await press('Mark Yearly'); await expect(demo.getByText('Everything is paid')).toBeVisible()
+  await group('AI and ML'); await press('draw a logo'); await expect(demo.locator('li[data-close=true]')).toHaveText(/Brand and print artist/)
+  await group('Tools'); await press('New branch'); await press('Commit'); await press('Merge'); await expect(demo.getByTestId('git-says')).toContainText('goes live'); await expect(demo.locator('circle')).toHaveCount(5)
+  await group('Languages'); await press('SQL'); await expect(demo.locator('pre')).toContainText('SELECT SUM(total)')
+  for (const t of ['FastAPI', 'HTMX', 'PyTorch', 'PostgreSQL', 'Khalti', 'cPanel']) await expect(box.locator('.group-row').getByText(t, { exact: false }).first()).toBeVisible()
+})
+
+/** The middle of his visible face or body, in window pixels. */
+const spot = async (p: Page, id: string, up: number) => { const s = await state(p, id); return { x: s.x, y: s.y - (await p.evaluate(() => scrollY)) - up } }
+const free = (p: Page, id: string) => expect(p.locator(`[data-actor=${id}]`)).not.toHaveAttribute('data-busy', '', { timeout: 15_000 })
+
+test('he notices the cursor and answers clicks with a different face each time', async ({ page }) => {
+  await ready(page); await show(page, 'skills'); await pose(page, 'skills').toBe('think'); await free(page, 'skills')
+  const at = await spot(page, 'skills', 90), html = page.locator('html'); await page.mouse.move(at.x, at.y); await expect(html).toHaveAttribute('data-on-him', '')
+  for (const face of ['excited', 'wink', 'you']) { await page.mouse.click(at.x, at.y); await pose(page, 'skills').toBe(face); await pose(page, 'skills').toBe('think'); await free(page, 'skills') }
+  await page.mouse.move(200, at.y); await expect(html).not.toHaveAttribute('data-on-him', ''); await page.mouse.click(200, at.y); await page.waitForTimeout(300); expect((await state(page, 'skills')).pose).toBe('think')
+})
+
+test('scrolling moves him: he sinks behind his name, gets up from the grass and walks to the temple', async ({ page }) => {
+  await ready(page); await expect(page.getByTestId('hello')).toBeVisible({ timeout: 20_000 }); await free(page, 'hero')
+  const to = (y: number) => page.evaluate((v) => scrollTo({ top: v, behavior: 'instant' as ScrollBehavior }), y), y0 = (await state(page, 'hero')).y, at = async () => (await state(page, 'hero')).y
+  await to(160); await expect.poll(at).toBeGreaterThan(y0 + 30); await to(0); await expect.poll(at).toBe(y0)
+  await show(page, 'about'); await pose(page, 'about').toBe('relax'); const top = await page.evaluate(() => scrollY)
+  await to(top + 420); await pose(page, 'about').toBe('hero'); await to(top); await pose(page, 'about').toBe('relax')
+  await show(page, 'education'); await pose(page, 'education').toBe('walk'); await page.evaluate(() => scrollBy({ top: 260, behavior: 'instant' as ScrollBehavior })); await pose(page, 'education').toBe('celebrate')
+  const s = (await page.locator('[data-stage=education]').boundingBox())!, x = (await state(page, 'education')).x; expect(x).toBeGreaterThan(s.x + s.width * .55); expect(x).toBeLessThan(s.x + s.width * .65)
 })
 
 test('AI agents: the walkthrough plays, steps, switches task and finishes @phone', async ({ page }) => {
@@ -134,14 +187,14 @@ test('he never covers text or buttons', async ({ page }) => {
 test('everything is reachable by keyboard', async ({ page }) => {
   await page.goto('./'); await page.keyboard.press('Tab'); await expect(page.locator('.skip')).toBeFocused()
   const names = new Set<string>()
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 90; i++) {
     await page.keyboard.press('Tab')
     const f = await page.evaluate(() => { const e = document.activeElement as HTMLElement; if (e === document.body) return null; const r = e.getBoundingClientRect(); return { t: e.innerText.trim(), ok: r.width > 0 && getComputedStyle(e).outlineStyle !== 'none' } })
     if (!f) break
     expect(f.ok, `visible focus on ${f.t}`).toBe(true); names.add(f.t)
   }
   for (const t of ['See my projects', 'Say namaste', 'gautamnavraj61@gmail.com']) expect([...names].some((n) => n.includes(t))).toBe(true)
-  const d = page.locator('#projects article').first().getByRole('button'); await d.focus(); await page.keyboard.press('Enter'); await expect(d).toHaveAttribute('aria-expanded', 'true')
+  const d = page.locator('#projects article').first().getByRole('button', { name: 'about CareerAI' }); await d.focus(); await page.keyboard.press('Enter'); await expect(d).toHaveAttribute('aria-expanded', 'true')
 })
 
 for (const w of [320, 390, 768, 1024, 1440]) test(`no sideways scrolling at ${w}px`, async ({ page }) => {

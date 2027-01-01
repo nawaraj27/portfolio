@@ -1,6 +1,6 @@
 # Nawaraj Gautam: developer portfolio
 
-A one-page portfolio where a character peeks from behind the name, waves, runs in, thinks about skills, codes and points at visitors. The character is Nawaraj's own character sheet, cut into 14 poses, sharpened, and moved on joints (shoulders, elbows, wrists, hips, knees, neck, eyelids). He was not redesigned; only small hidden areas, such as cloth behind a moving arm or leg, were filled in.
+A one-page portfolio with a character who lives in it. He peeks from behind the name, notices the cursor, answers clicks, follows the skill demonstrations, studies the code skyline and walks to the temple as the page scrolls. The character is Nawaraj's own character sheet, cut into 14 poses, sharpened, and moved on joints (shoulders, elbows, wrists, hips, knees, neck, eyelids). He was not redesigned; only small hidden areas, such as cloth behind a moving arm or leg, were filled in.
 
 Built with React, TypeScript, Vite and Tailwind CSS. There is no server, database or secret key.
 
@@ -31,7 +31,9 @@ npm test
 | --- | --- |
 | Text, skills, projects, phone, email, links | `src/content/portfolio.ts` |
 | Colours, spacing, type | `src/styles/index.css` |
-| What he does in each section | `src/components/world/roles.ts` |
+| Skill demonstrations | `src/components/skills/` |
+| Project cards, code skyline, match score | `src/components/projects/` |
+| What he does in each section, on click and on scroll | `src/components/world/roles.ts` |
 | AI agents walkthrough (its text) | `agentNodes` and `agentDemos` in `src/content/portfolio.ts` |
 | Mountain layers and how they move | `src/components/world/Landscape.tsx` |
 | How he waves, walks, runs and breathes | `src/components/world/motion.ts` |
@@ -46,6 +48,14 @@ npm test
 
 The AI agents walkthrough is a scripted example with sample data. It does not call an AI model, so it needs no key and costs nothing.
 
+## Facts from GitHub
+
+`npm run github` reads the public repositories behind the three projects and saves file counts, languages, dates, stars and forks in `src/content/github.json`. It runs before every deploy. Visitors' browsers never contact GitHub, so there is no key and no rate limit to hit. If GitHub cannot be reached, a file list is incomplete or a repository turns private, the last saved facts stay. Stars and forks appear only when there are any.
+
+In the code skyline each square is one file. Installed packages, database migrations and editor settings are not counted. The list of repositories is at the top of `scripts/github.mjs`.
+
+The match score in the CareerAI card follows the rules in that repository's `apps/matching/scoring.py`. If the rules change there, update `matchWeights` in `src/content/portfolio.ts`.
+
 ## Publishing
 
 Every push to `main` runs `.github/workflows/deploy.yml`, which builds the site, tests it and publishes it to GitHub Pages at https://nawaraj27.github.io/portfolio/. If a test fails, the live site stays as it was. Pull requests are built and tested by `check.yml` but not published.
@@ -59,6 +69,7 @@ The build uses relative paths, so it works in a folder such as `/portfolio/` and
 - **Pause character** stops all movement, and the choice is remembered.
 - Visitors whose device asks for reduced motion see still poses.
 - Without WebGL he still appears and changes pose, but his joints do not bend.
+- Movement tied to scrolling uses the browser's own scroll timelines. Browsers without them show the finished state, and nothing takes over the scroll wheel.
 - All text is in the page before any script runs, and he always stays behind text and buttons.
 
 ## Known limits

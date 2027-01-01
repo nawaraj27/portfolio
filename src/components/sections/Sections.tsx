@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { about, education, experience, person, projects, sites, skills } from '../../content/portfolio'
+import { about, education, experience, person, sites } from '../../content/portfolio'
 import { emit } from '../../lib/bus'
 import { Icon } from '../ui/Icon'
+import { Ridge } from '../ui/Ridge'
+import { Records } from './Records'
 import { Landscape } from '../world/Landscape'
 
 const External = () => <span className="sr-only"> (opens in a new tab)</span>
@@ -9,7 +11,7 @@ const External = () => <span className="sr-only"> (opens in a new tab)</span>
 export function About() {
   return (
     <section id="about" className="section" aria-labelledby="about-h">
-      <div className="backdrop bg-paper" />
+      <div className="backdrop bg-paper"><Ridge color="var(--color-dark)" /></div>
       <div className="content wrap grid items-center gap-x-20 gap-y-12 py-24 lg:grid-cols-[1fr_1.05fr] lg:py-32">
         <div>
           <h2 id="about-h" className="h-section">About me</h2>
@@ -22,79 +24,10 @@ export function About() {
   )
 }
 
-export function Skills() {
-  return (
-    <section id="skills" className="section" aria-labelledby="skills-h">
-      <div className="backdrop bg-cream" />
-      <div className="content wrap pt-24 pb-28 lg:pt-32">
-        <div className="grid items-end gap-x-8 md:grid-cols-[1fr_20rem]">
-          <div className="pb-8 md:pb-14">
-            <h2 id="skills-h" className="h-section">What I work with</h2>
-            <p className="lead mt-5">The languages, frameworks and services I use to build and ship.</p>
-          </div>
-          <div className="stage h-52" data-stage="skills" data-floor="0" />
-        </div>
-        <dl className="card m-0 px-6 sm:px-10" data-anchor="skills">
-          {skills.map((g) => (
-            <div key={g.name} data-skillcard onClick={(e) => emit('peek', { el: e.currentTarget })} className="grid items-baseline gap-x-10 gap-y-2 border-b border-sand py-5 last:border-0 md:grid-cols-[13rem_1fr]">
-              <dt className="font-display text-2xl text-dark">{g.name}</dt>
-              <dd className="m-0 flex flex-wrap gap-2">{g.items.map((s) => <span key={s} className="chip">{s}</span>)}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </section>
-  )
-}
-
-function Flow({ steps }: { steps: string[] }) {
-  return <ol className="flow m-0 list-none p-0" aria-label="How it works">{steps.map((s) => <li key={s}><span>{s}</span></li>)}</ol>
-}
-
-function ProjectCard({ p, open, toggle }: { p: (typeof projects)[number]; open: boolean; toggle: (el: HTMLElement) => void }) {
-  return (
-    <article className="card card-lift flex flex-col p-6 sm:p-7" data-projectcard aria-labelledby={`${p.id}-h`} onPointerEnter={(e) => e.pointerType === 'mouse' && emit('hoverCard', { el: e.currentTarget })} onPointerLeave={() => emit('hoverCard', null)}
-      onFocus={(e) => emit('hoverCard', { el: e.currentTarget })}>
-      <Flow steps={p.flow} />
-      <h3 id={`${p.id}-h`} className="mt-7 text-3xl">{p.name}</h3>
-      <p className="mt-1 font-semibold text-gold-ink">{p.kind}</p>
-      <p className="mt-3">{p.summary}</p>
-      <div className="details" data-open={open} id={`${p.id}-details`}>
-        <div><ul className="mt-5 list-none border-t border-sand p-0 pt-4">{p.features.map((f) => <li key={f} className="py-0.5 font-semibold text-dark">{f}</li>)}</ul></div>
-      </div>
-      <div className="mt-auto flex flex-wrap gap-3 pt-6">
-        <button type="button" className="btn btn-main" aria-expanded={open} aria-controls={`${p.id}-details`} onClick={(e) => toggle(e.currentTarget.closest('article')!)}>
-          <Icon name={open ? 'minus' : 'plus'} size={18} />{open ? 'Less' : 'Details'}<span className="sr-only"> about {p.name}</span>
-        </button>
-        <a className="btn btn-line" href={p.url} target="_blank" rel="noreferrer">Code <Icon name="arrow" size={18} /><span className="sr-only"> for {p.name} on GitHub</span><External /></a>
-      </div>
-    </article>
-  )
-}
-
-export function Projects() {
-  const [open, setOpen] = useState<string | null>(null)
-  return (
-    <section id="projects" className="section" aria-labelledby="projects-h">
-      <div className="backdrop bg-orange" style={{ background: 'linear-gradient(180deg, #f8c793, #f0ab69)' }} />
-      <div className="content wrap pt-24 pb-28 lg:pt-32">
-        <h2 id="projects-h" className="h-section">AI projects</h2>
-        <p className="lead mt-5 text-dark">Open one and I will come over for a closer look.</p>
-        <div className="stage h-56 lg:h-60" data-stage="projects" data-floor="0" />
-        <div className="grid items-start gap-x-6 gap-y-20 lg:grid-cols-3">
-          {projects.map((p) => (
-            <ProjectCard key={p.id} p={p} open={open === p.id} toggle={(el) => { const next = open !== p.id; setOpen(next ? p.id : null); emit('project', { el, open: next }) }} />
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
 export function Websites() {
   return (
     <section id="websites" className="section" aria-labelledby="websites-h">
-      <div className="backdrop bg-paper" />
+      <div className="backdrop bg-paper"><Ridge color="var(--color-dark)" shape={1} /></div>
       <div className="content wrap grid items-end gap-y-10 py-24 md:grid-cols-[1.25fr_1fr] lg:py-32">
         <div className="relative md:pb-10">
           <h2 id="websites-h" className="h-section">Live websites</h2>
@@ -128,6 +61,7 @@ export function Experience() {
           <h3 className="mt-10 text-3xl text-orange">{experience.role}, {experience.company}</h3>
           <p className="mt-2 text-lg font-bold text-sand">{experience.duration}</p>
           <ul className="mt-5 list-none p-0 text-xl text-cream">{experience.points.map((x) => <li key={x} className="border-t border-cream/20 py-3">{x}</li>)}</ul>
+          <Records />
         </div>
       </div>
     </section>
