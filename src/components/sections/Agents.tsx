@@ -28,21 +28,21 @@ export function Agents() {
     const eye = new IntersectionObserver((es) => { const e = es[es.length - 1]; if (e.isIntersecting) { eye.disconnect(); setPlaying(true) } }, { threshold: .6 }); eye.observe(map.current!); return () => eye.disconnect()
   }, [motion])
   useEffect(() => { if (!playing) return; if (end) { setPlaying(false); return } const t = setTimeout(() => setStep((s) => s + 1), 2100); return () => clearTimeout(t) }, [playing, step, end, demo])
-  useEffect(() => { if (step) emit('agent', { state: end ? 'done' : now.at === 'plan' || now.at === 'check' ? 'think' : 'work' }) }, [step, demo])
+  useEffect(() => { if (step) emit('agent', { state: end ? 'done' : now.at === 'plan' || now.at === 'check' ? 'think' : 'work', at: now.at }) }, [step, demo])
 
   const hot = (a: AgentNode, b: AgentNode) => !!before && ((before.at === a && now.at === b) || (before.at === b && now.at === a && !EDGES.some(([p, q]) => p === b && q === a)))
   const paths = (o: 0 | 2) => EDGES.map(([a, b]) => <path key={a + b} d={line(a, b, o)} data-back={a === 'check' && b === 'plan' ? '' : undefined} data-hot={hot(a, b)} />)
   const choose = (i: number) => { setDemo(i); setStep(0); setPlaying(motion) }
   return (
-    <section id="agents" className="section" aria-labelledby="agents-h">
+    <section id="agents" className="section" data-block aria-labelledby="agents-h">
       <div className="backdrop bg-dark" />
       <div className="content wrap pt-24 pb-28 lg:pt-32">
-        <div className="grid items-end gap-x-8 md:grid-cols-[1fr_22rem]">
-          <div className="pb-8 md:pb-14">
+        <div className="open-air grid items-end gap-x-8 md:grid-cols-[1fr_22rem]">
+          <div className="slab dark pb-8 md:pb-14">
             <h2 id="agents-h" className="h-section text-cream">AI agents and automation</h2>
             <p className="lead mt-5 text-sand">{agents.intro}</p>
           </div>
-          <div className="stage h-56" data-stage="agents" data-floor="0" />
+          <div className="stage h-56" data-place="agents" data-stage="agents" data-floor="0" />
         </div>
         <div className="overflow-hidden rounded-[1.25rem] bg-[#2f231a] ring-1 ring-cream/10" data-anchor="flow">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cream/10 p-3 sm:px-5">
@@ -71,10 +71,10 @@ export function Agents() {
             </div>
           </div>
         </div>
-        <p className="mt-4 text-base text-sand">This is a scripted walkthrough with sample data. No AI model runs on this page.</p>
+        <div className="slab dark under"><p className="mt-4 text-base text-sand">This is a scripted walkthrough with sample data. No AI model runs on this page.</p>
         <dl className="mt-16 mb-0 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {agents.groups.map((g) => <div key={g.name}><dt className="font-display text-2xl text-orange">{g.name}</dt><dd className="m-0 mt-3">{g.items.map((i) => <p key={i} className="py-1 text-cream">{i}</p>)}</dd></div>)}
-        </dl>
+        </dl></div>
       </div>
     </section>
   )

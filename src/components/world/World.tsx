@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMotion } from '../../hooks/useMotion'
 import { asset } from '../../lib/asset'
 import { on } from '../../lib/bus'
+import { useWorld } from '../../lib/world'
 import { Actor, nearby, pointer, type Pose } from './Actor'
 import { boxOf, measureStages, watchLayout, type StageBox } from './layout'
 import { greeted, nameBox, PRIO, roles } from './roles'
@@ -72,7 +73,7 @@ function Peeker({ motion }: { motion: boolean }) {
 
 export function World() {
   const [stages, setStages] = useState<Stages | null>(null)
-  const motion = useMotion()
+  const motion = useMotion(), world = useWorld()
   useEffect(() => { document.documentElement.dataset.motion = motion ? 'on' : 'off' }, [motion])
   useEffect(() => {
     let raf = 0, stop = () => {}
@@ -96,13 +97,13 @@ export function World() {
   }, [])
   return (
     <div id="world" aria-hidden="true" data-motion={motion ? 'on' : 'off'} data-ready={stages ? '' : undefined}>
-      {stages && Object.entries(stages).map(([id, b]) => (
+      {stages && Object.entries(stages).filter(([id]) => !world || id === 'hero').map(([id, b]) => (
         <div key={id} className="layer">
           {SCENES[id] && <div className="frame" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}><img src={asset(`landscape/${SCENES[id]}.webp`)} alt="" loading="lazy" decoding="async" /></div>}
           {roles[id] && <Performer id={id} stages={stages} motion={motion} />}
         </div>
       ))}
-      {stages && <Peeker motion={motion} />}
+      {stages && !world && <Peeker motion={motion} />}
     </div>
   )
 }

@@ -34,8 +34,8 @@ function Actions({ p, open, toggle, more }: Props & { more: string }) {
 function Featured(props: Props) {
   const { p, open } = props, r = repoOf(p.repo)
   return (
-    <article className="card p-6 sm:p-9" data-projectcard aria-labelledby={`${p.id}-h`}>
-      <div className={`grid gap-x-12 gap-y-10 ${r ? 'lg:grid-cols-[22rem_1fr]' : ''}`}>
+    <div className="duo" data-block><div className="scene" data-place={p.id} /><article className="card p-6 sm:p-9" data-projectcard aria-labelledby={`${p.id}-h`}>
+      <div className={`inner grid gap-x-12 gap-y-10 ${r ? 'lg:grid-cols-[22rem_1fr]' : ''}`}>
         <div>
           <Flow steps={p.flow} />
           <h3 id={`${p.id}-h`} className="mt-7 text-4xl sm:text-5xl">{p.name}</h3>
@@ -49,14 +49,14 @@ function Featured(props: Props) {
       </div>
       <div className="details" data-open={open} id={`${p.id}-details`}><div><div className="mt-9 border-t border-sand pt-8"><MatchScore branch={r?.branch ?? 'main'} /></div></div></div>
       <div className="mt-8 grid gap-x-8 md:grid-cols-3">{p.points.map((t) => <p key={t} className="border-t border-sand py-4 text-dark">{t}</p>)}</div>
-    </article>
+    </article></div>
   )
 }
 
 function Card(props: Props) {
   const { p, open } = props, r = repoOf(p.repo)
   return (
-    <article className="card flex flex-col p-6 sm:p-8" data-projectcard aria-labelledby={`${p.id}-h`}>
+    <div className="duo" data-block><div className="scene" data-place={p.id} /><article className="card flex flex-col p-6 sm:p-8" data-projectcard aria-labelledby={`${p.id}-h`}>
       <Flow steps={p.flow} />
       <h3 id={`${p.id}-h`} className="mt-7 text-3xl sm:text-4xl">{p.name}</h3>
       <p className="mt-1 font-semibold text-gold-ink">{p.kind}</p>
@@ -65,7 +65,7 @@ function Card(props: Props) {
       {r && <div className="mt-6"><Skyline repo={r} name={p.repo} /></div>}
       <div className="details" data-open={open} id={`${p.id}-details`}><div><div className="pt-6"><Points p={p} /><div className="mt-4"><Stack p={p} /></div></div></div></div>
       <div className="mt-auto pt-7"><Actions {...props} more="How it works" /></div>
-    </article>
+    </article></div>
   )
 }
 
@@ -77,15 +77,15 @@ export function Projects() {
     <section id="projects" className="section" aria-labelledby="projects-h">
       <div className="backdrop" style={{ background: 'linear-gradient(180deg, #f8c793, #f0ab69)' }}><Ridge color="var(--color-paper)" shape={1} /></div>
       <div className="content wrap pt-24 pb-28 lg:pt-32">
-        <div className="grid items-end gap-x-8 md:grid-cols-[1fr_24rem]">
-          <div className="pb-4 md:pb-14">
+        <div className="head-row grid items-end gap-x-8 md:grid-cols-[1fr_24rem]">
+          <div className="slab pb-4 md:pb-14">
             <h2 id="projects-h" className="h-section">AI projects</h2>
             <p className="lead mt-5 text-dark">The code is public, so you can look inside each one.</p>
           </div>
           <div className="stage h-52 lg:h-56" data-stage="projects" data-floor="0" />
         </div>
         <Featured {...props(first)} />
-        <div className="mt-6 grid items-start gap-6 lg:mt-36 lg:grid-cols-2">{rest.map((p) => <Card key={p.id} {...props(p)} />)}</div>
+        <div className="rest mt-6 grid items-start gap-6 lg:mt-36 lg:grid-cols-2">{rest.map((p) => <Card key={p.id} {...props(p)} />)}</div>
         <p className="mt-10"><a className="btn btn-line" href={allRepos} target="_blank" rel="noreferrer"><Icon name="github" size={20} />All public repositories<span className="sr-only"> (opens in a new tab)</span></a></p>
       </div>
     </section>

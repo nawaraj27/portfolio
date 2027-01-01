@@ -10,6 +10,10 @@
     <meta property="og:title" content="Nawaraj Gautam | Full-Stack and AI Developer" />
     <meta property="og:description" content="Web applications, AI-powered tools, APIs and payment integrations. Come and say hello." />
     <link rel="icon" type="image/webp" href="/favicon.webp" />
+    <script>
+      // Lay the page out for the 3D valley only where it can run. Add ?world=off to the address for the painted page.
+      (function () { try { var q = location.search, c = navigator.connection; if (/[?&]world=off/.test(q) || (c && c.saveData)) return; var g = document.createElement('canvas').getContext('webgl2'); if (!g) return; var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); document.documentElement.dataset.world = 'on' } catch (e) {} })()
+    </script>
   </head>
   <body>
     <div id="root"><!--app--></div>

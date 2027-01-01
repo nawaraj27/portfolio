@@ -69,10 +69,10 @@ export const projects = [
 export const matchWeights = { skills: 50, experience: 20, domain: 10, location: 8, salary: 7, recency: 5 }
 
 export const sites = [
-  { name: 'Studio Laxmi', url: 'https://studiolaxmi.com' },
-  { name: 'Wedding Click Nepal', url: 'https://weddingclicknepal.com' },
-  { name: 'Nilkantha Offset Press', url: 'https://nilkanthapress.com' },
-  { name: 'V.S. International College', url: 'https://vsic.edu.np' },
+  { place: 'studio', what: 'Photography studio', name: 'Studio Laxmi', url: 'https://studiolaxmi.com' },
+  { place: 'wedding', what: 'Wedding photography', name: 'Wedding Click Nepal', url: 'https://weddingclicknepal.com' },
+  { place: 'press', what: 'Printing press', name: 'Nilkantha Offset Press', url: 'https://nilkanthapress.com' },
+  { place: 'college', what: 'College', name: 'V.S. International College', url: 'https://vsic.edu.np' },
 ]
 
 export const experience = {

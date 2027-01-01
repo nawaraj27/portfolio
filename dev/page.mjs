@@ -1,0 +1,8 @@
+// Pictures of the real page with the 3D valley behind it: node dev/page.mjs <w>x<h> <out-prefix> <selector[@start|center|end][+px]> ...   (BASE=http://127.0.0.1:5173/?world=full)
+import { chromium } from '@playwright/test'
+const [size, out, ...at] = process.argv.slice(2), [width, height] = size.split('x').map(Number), phone = width < 500
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] })
+const p = await b.newPage({ viewport: { width, height }, isMobile: phone, hasTouch: phone }); p.on('console', (m) => /error|warn/.test(m.type()) && !/GPU stall|React DevTools/.test(m.text()) && console.log(m.text().slice(0, 500))); p.on('pageerror', (e) => console.log('ERR', e.stack.slice(0, 600)))
+await p.goto(process.env.BASE ?? 'http://127.0.0.1:5173/?world=full'); await p.waitForSelector('#realm[data-ready]', { state: 'attached', timeout: 90000 }); await p.evaluate(() => { realm.dir.skip(); realm.dir.opening = 0 })
+let n = 0; for (const a of at) { const [, sel, block = 'start', , px = 0] = /^(.*?)(?:@(start|center|end))?(\+(-?\d+))?$/.exec(a); await p.evaluate(([s, k, d]) => { document.querySelector(s).scrollIntoView({ block: k, behavior: 'instant' }); scrollBy({ top: +d, behavior: 'instant' }) }, [sel, block, px]); await p.waitForTimeout(200); const i = await p.evaluate((t) => { realm.dir.opening = 0; for (let i = 0; i < t * 5; i++) realm.update(.2); return realm.here + ' ' + realm.dir.sees.length }, +(process.env.T ?? 5)); await p.waitForTimeout(1800); await p.screenshot({ path: `${out}${n++}.png` }); console.log(a, i) }
+await b.close()

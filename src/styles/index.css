@@ -260,3 +260,75 @@ a.tower:hover svg { translate: 0 -.3rem; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---- The 3D valley ------------------------------------------------------------------------------------------------------
+   html[data-world] is set before the first paint when the browser can draw 3D. The valley is then one fixed window behind the
+   page; sections lose their own backgrounds, and [data-place] boxes tell the camera where each scene belongs. */
+#realm, #tip, .scene, .finale, .site-what { display: none; }
+.foot-top { min-height: 2.75rem; }
+.btn-light { background: var(--color-cream); color: var(--color-dark); } .btn-light:hover { background: var(--color-orange); }
+.to-top .up { display: inline-flex; rotate: -45deg; transition: translate .3s cubic-bezier(.2,1.6,.4,1); } .to-top:hover .up { translate: 0 -.35rem; }
+
+html[data-world] {
+  & body { background: #ecd3ab; }
+  & #realm { display: block; position: fixed; inset: 0; height: 100lvh; z-index: 0; background: #ecd3ab; }
+  & #realm > * { opacity: 0; transition: opacity .9s; } & #realm[data-ready] > * { opacity: 1; }
+  & .scene, & .finale { display: block; } & .scene { pointer-events: none; }
+  & #page { z-index: 1; }
+  & .section > .backdrop, & .painted, & .ridge { display: none; }
+  & .site-what { display: block; font-size: 1rem; font-weight: 600; color: var(--color-gold-ink); }
+  & .slab { padding: clamp(1.4rem, 3vw, 2.5rem); border-radius: 1.5rem; background: rgb(253 249 241 / .94); box-shadow: 0 0 0 1px rgb(73 55 45 / .07), 0 30px 60px -34px rgb(40 28 16 / .6); }
+  & .slab.dark { background: rgb(40 32 25 / .93); box-shadow: 0 30px 60px -34px rgb(20 12 6 / .8); }
+  & .btn-line { background: rgb(253 249 241 / .9); }
+  & .section h2 { animation: none; }
+
+  /* Hero: the name over the mountains, the village below */
+  & .hero-scene { position: absolute; inset: auto 0 0 0; height: 56svh; }
+  & #top .content { min-height: 100svh; }
+  & #top .wrap { padding-top: clamp(11.5rem, 25svh, 17rem); padding-bottom: 42svh; }
+  & #top .wrap::before { content: ''; position: absolute; z-index: -1; inset: 8rem -10% 34svh; background: radial-gradient(closest-side, rgb(252 240 216 / .88), rgb(252 240 216 / .55) 55%, transparent); }
+
+  & .stage { z-index: 0; }
+  & #about .content { min-height: 108svh; } & #about .stage { height: 74svh; }
+  & .open-air { display: block; } & .open-air .slab { width: fit-content; max-width: 46rem; } & .open-air .stage { height: 66svh; margin-inline: calc(50% - 50vw); }
+  & #agents .content, & #skills .content { padding-top: 7rem; }
+  & .under { margin-top: 1.5rem; } & .under > p { margin-top: 0; } & .under dl { margin-top: 2.25rem; }
+
+  & .valley { height: 118svh; background: none; overflow: visible; } & .valley .scene { position: absolute; inset: 9svh 0 22svh; }
+  & .valley .wrap { position: absolute; inset: auto 0 9svh; } & .vista { max-width: 31rem; pointer-events: auto; }
+
+  /* Projects and websites: each one has its own scene beside it, which stays while its card is read */
+  & .head-row { display: block; } & .head-row .slab { width: fit-content; } & .head-row .stage { display: none; }
+  & .duo { position: relative; margin-top: 14svh; } & .duo .scene { height: 52svh; } & .rest { display: block; margin: 0; }
+  & .duo .inner { grid-template-columns: 1fr; }
+  & .sites { display: block; } & .sites > div:first-child { padding: 0; } & .sites > .stage { display: none; } & .sites .head { width: fit-content; }
+  & .sites ul { margin-top: 0; background: none; box-shadow: none; overflow: visible; border-radius: 0; }
+  & .sites li { position: relative; display: flex; align-items: flex-end; height: 112svh; border: 0; padding-bottom: 12svh; }
+  & .sites li .scene { position: absolute; inset: 14svh calc(50% - 50vw) 30svh; }
+  & .sites li a { position: relative; width: min(30rem, 100%); border-radius: 1.5rem; background: rgb(253 249 241 / .95); box-shadow: 0 30px 60px -34px rgb(40 28 16 / .6); } & .sites li a:hover { background: var(--color-orange); }
+
+  & #experience .content { min-height: 112svh; } & #experience .stage { height: 70svh; }
+  & #education .stage { height: 64svh; margin-inline: calc(50% - 50vw); } & #education .slab { max-width: 56rem; }
+  & #contact > .content { padding-bottom: 12svh; } & .reach .stage { height: 46svh; }
+  & .finale { position: relative; height: 112svh; } & .finale .scene { position: absolute; inset: 12svh 0 26svh; } & .finale .wrap { position: absolute; inset: auto 0 8svh; } & .finale .slab { max-width: 33rem; }
+  & .finale .content > * { pointer-events: auto; }
+
+  &[data-hot] #page { cursor: pointer; }
+  & #tip { display: block; position: fixed; z-index: 45; left: 0; top: 0; padding: .3rem .8rem .2rem; border-radius: 999px; background: var(--color-dark); color: var(--color-cream); font-size: 1rem; font-weight: 600; pointer-events: none; opacity: 0; transition: opacity .15s; } & #tip[data-on='true'] { opacity: 1; }
+  & .skip-flight { position: fixed; z-index: 44; right: max(1.25rem, 50vw - 37rem); bottom: 1.5rem; }
+}
+@media (min-width: 1024px) { html[data-world] {
+  & .duo { display: grid; grid-template-columns: minmax(0, 36rem) 1fr; gap: 0 2rem; align-items: start; } & .duo .scene { order: 2; position: sticky; top: 5.5rem; height: calc(100svh - 7rem); margin-right: calc(50% - 50vw + 36rem * 0); margin-right: 0; }
+  & .rest .duo:nth-child(odd) { grid-template-columns: 1fr minmax(0, 36rem); } & .rest .duo:nth-child(odd) .scene { order: 0; }
+  & .sites li:nth-child(even) { justify-content: flex-end; }
+  & .reach { grid-template-columns: 1fr 30rem; grid-template-rows: auto 1fr; } & .reach > div:last-child { display: contents; } & .reach .stage { grid-column: 1; grid-row: 2; height: 54svh; } & .reach address { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+} }
+@media (max-width: 1023px) { html[data-world] {
+  & #about .stage, & #experience .stage { height: 50svh; } & #experience .stage { order: 0; } & .open-air .stage { height: 50svh; }
+  & .duo .scene { height: 48svh; }
+} }
+@media (max-width: 767px) { html[data-world] {
+  & .section:not(#top, #contact) > .content { padding-bottom: 5rem; padding-top: 4.5rem; } & .skip-flight { left: 50%; right: auto; translate: -50% 0; white-space: nowrap; }
+  & .valley::after { display: none; } & .valley .wrap { bottom: 14svh; } & .finale .wrap { bottom: 12svh; } & .sites li { padding-bottom: 14svh; }
+  & #top .wrap { padding-top: 14rem; padding-bottom: 46svh; } & #top .wrap::before { inset: 9rem -10% 40svh; }
+} }

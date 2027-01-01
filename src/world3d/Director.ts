@@ -23,7 +23,7 @@ export class Director {
   sees(p: Place) { this.ball.center.set(p.x, 2, p.z); this.ball.radius = 11; return this.frustum.intersectsSphere(this.ball) && this.ball.center.distanceTo(this.w.camera.position) < 105 }
   /** How far away to stand so that a place fills its box in the page. */
   private shot(p: { x: number; y: number; z: number; turn: number; up: number; w: number; h: number }, r: { left: number; top: number; width: number; height: number }, swing: number): Shot {
-    const { W, H } = this, per = r.width < 620 ? Math.max(p.w * .60 / r.width, p.h * .92 / r.height) : Math.max(p.w / r.width, p.h / r.height), far = clamp(per * H / (2 * Math.tan(this.w.camera.fov * Math.PI / 360)), 5.5, 46)
+    const { W, H } = this, per = W < 620 ? Math.max(p.w * .60 / r.width, p.h * .92 / r.height) : Math.max(p.w / r.width, p.h / r.height), far = clamp(per * H / (2 * Math.tan(this.w.camera.fov * Math.PI / 360)), 5.5, 46)
     return { at: new THREE.Vector3(p.x, p.y, p.z), turn: p.turn + swing, up: p.up, far, cx: r.left + r.width / 2 - W / 2, cy: r.top + r.height / 2 - H / 2 }
   }
   private place(id: PlaceId, r: DOMRect | { left: number; top: number; width: number; height: number }) { const p = PLACES[id], H = this.H, k = clamp((r.top + r.height / 2) / H, -.5, 1.5) - .5, s = this.shot(p, r, -(p.swing ?? .4) * k * .55); s.cy = clamp(s.cy, -H * .24, H * .26); return s }
