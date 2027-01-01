@@ -4,7 +4,7 @@ import { AIR, toon } from './look'
 import type { LiveTree } from './land'
 import { axe, ball as football, log, lantern } from './props'
 import type { Someone } from './Someone'
-import { DUST, LIGHT, solid, tube, V, WATER, WOOD, type Spot } from './Spot'
+import { DUST, freeze, LIGHT, solid, tube, V, WATER, WOOD, type Spot } from './Spot'
 import { ease, rand, type Story } from './story'
 
 const G = 9.8
@@ -70,7 +70,7 @@ export function pagoda(tiers = 3) {
   const T = [[1.75, 1.25, 1.42], [1.3, .85, 2.75], [.88, .68, 3.78]].slice(0, tiers); for (const [w, h, y] of T) {
     B(w, h, y, brick); B(w + .08, .07, y + h / 2 - .1, '#6B3F2C'); const r = new THREE.ConeGeometry(w * 1.32, .62, 4, 5, false, Math.PI / 4), p = r.attributes.position; for (let i = 0; i < p.count; i++) { const k = (p.getY(i) + .31) / .62; p.setY(i, p.getY(i) + (1 - k) ** 3 * .17) } r.computeVertexNormals(); g.add(solid(r, '#7A4636', 0, y + h / 2 + .27, 0, { double: true })); const e = new THREE.ConeGeometry(w * 1.36, .07, 4, 1, true, Math.PI / 4); g.add(solid(e, gold, 0, y + h / 2 + .10, 0, { double: true }))
     for (const a of [0, 1, 2, 3]) { const q = new THREE.Group(); q.rotation.y = a * Math.PI / 2; q.add(solid(new THREE.BoxGeometry(w * .3, h * .58, .05), '#5A3323', 0, y - h * .1, w / 2 + .01)); for (const s of [-1, 1]) { const n = new THREE.Mesh(new THREE.BoxGeometry(w * .15, h * .28, .05), new THREE.MeshBasicMaterial({ color: '#FFD08A' })); n.position.set(s * w * .33, y, w / 2 + .01); q.add(n); const st = solid(new THREE.BoxGeometry(.05, .5, .05), gold, s * w * .42, y + h / 2 + .02, w / 2 + .16); st.rotation.x = .75; q.add(st) } g.add(q) } }
-  const top = T[T.length - 1], y = top[2] + top[1] / 2 + .5; g.add(solid(new THREE.LatheGeometry([[.15, 0], [.11, .09], [.16, .17], [.05, .28], [.07, .36], [0, .62]].map(([a, b]) => new THREE.Vector2(a, b)), 14), gold, 0, y)); return g
+  const top = T[T.length - 1], y = top[2] + top[1] / 2 + .5; g.add(solid(new THREE.LatheGeometry([[.15, 0], [.11, .09], [.16, .17], [.05, .28], [.07, .36], [0, .62]].map(([a, b]) => new THREE.Vector2(a, b)), 14), gold, 0, y)); return freeze(g)
 }
 /** A spell: a floating thing turns, shines and comes back. */
 export function* levitate(s: Spot, o: THREE.Object3D, h: number, d: number, cast: () => THREE.Vector3): Story { const p0 = o.position.clone(), q0 = o.quaternion.clone(), e = new THREE.Euler(); let n = 0; try { yield* s.st.tween(d, (k) => { const u = ease.inOut(Math.min(1, k * 3)) * ease.inOut(Math.min(1, (1 - k) * 4)); o.position.set(p0.x + Math.sin(k * 9) * .15 * u, p0.y + h * u + Math.sin(k * 14) * .08 * u, p0.z); o.quaternion.setFromEuler(e.set(Math.sin(k * 5) * .5 * u, k * 12.566 * (u > 0 ? 1 : 0), 0)).multiply(q0); if (++n % 5 === 0) { const c = cast(); s.puff(THREE.MathUtils.lerp(c.x, o.position.x, .9), o.position.y, o.position.z, 1, LIGHT, { speed: .4, up: .4, size: .035, life: .9, g: -.4, spread: .5 }) } }) } finally { o.position.copy(p0); o.quaternion.copy(q0) } }

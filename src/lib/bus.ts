@@ -1,3 +1,4 @@
+export type GameState = { phase: 'off' | 'menu' | 'ready' | 'play' | 'over'; id?: string; score: number; left?: number; note?: string; tries?: string; best?: number; record?: boolean }
 /** Tiny typed event bus: the page announces what visitors do, the character decides how to react. */
 export type Events = {
   hello: undefined
@@ -18,9 +19,14 @@ export type Events = {
   realm: undefined
   /** Start a game, or show the list of games. */
   play: { id?: string }
+  begin: undefined
+  again: undefined
+  leave: undefined
   /** Play or skip the opening flight. */
   open: { skip: boolean }
   opened: { on: boolean }
+  /** What the game on screen has to say. */
+  game: GameState
   /** The visitor is pointing at a way to get in touch. */
   reach: undefined
 }

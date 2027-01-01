@@ -272,6 +272,7 @@ a.tower:hover svg { translate: 0 -.3rem; }
 html[data-world] {
   & body { background: #ecd3ab; }
   & #realm { display: block; position: fixed; inset: 0; height: 100lvh; z-index: 0; background: #ecd3ab; }
+  & #realm:not([data-ready]) { background: #ecd3ab url('/world/poster.webp') 50% 100% / cover no-repeat; } @media (orientation: portrait) { & #realm:not([data-ready]) { background-image: url('/world/poster-tall.webp'); } }
   & #realm > * { opacity: 0; transition: opacity .9s; } & #realm[data-ready] > * { opacity: 1; }
   & .scene, & .finale { display: block; } & .scene { pointer-events: none; }
   & #page { z-index: 1; }
@@ -332,3 +333,24 @@ html[data-world] {
   & .valley::after { display: none; } & .valley .wrap { bottom: 14svh; } & .finale .wrap { bottom: 12svh; } & .sites li { padding-bottom: 14svh; }
   & #top .wrap { padding-top: 14rem; padding-bottom: 46svh; } & #top .wrap::before { inset: 9rem -10% 40svh; }
 } }
+
+/* ---- Games ------------------------------------------------------------------------------------------------------------- */
+#page, header, .quick { transition: opacity .45s, visibility .45s; }
+html[data-playing] { overscroll-behavior: none; & #page, & header, & .quick { opacity: 0; visibility: hidden; } }
+.arena { position: fixed; z-index: 48; inset: 0; display: grid; place-items: end start; padding: clamp(1rem, 4vw, 3rem); touch-action: none; user-select: none; -webkit-user-select: none; }
+.arena[data-phase='menu'] { place-items: center; background: rgb(40 28 16 / .35); } .arena[data-phase='play'] { cursor: crosshair; }
+.game-card { width: min(36rem, 100%); max-height: 100%; overflow: auto; touch-action: auto; padding: clamp(1.4rem, 4vw, 2.5rem); border-radius: 1.5rem; background: var(--color-paper); box-shadow: 0 40px 80px -30px rgb(40 28 16 / .7); animation: rise .45s cubic-bezier(.2,.9,.3,1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+.game-card.list { width: min(56rem, 100%); } .game-card ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .25rem 1.5rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.game-card li button { display: grid; width: 100%; padding: .7rem .9rem .5rem; margin-inline: -.9rem; border: 0; border-radius: .9rem; background: none; color: var(--color-brown); text-align: left; line-height: 1.3; cursor: pointer; } .game-card li button:hover { background: var(--color-sand); }
+.game-card li strong { font: 400 1.5rem/1.15 var(--font-display); color: var(--color-dark); } .game-card li em { font-style: normal; font-weight: 700; color: var(--color-gold-ink); }
+.hud { position: absolute; inset: max(1rem, env(safe-area-inset-top)) clamp(1rem, 3vw, 2rem) auto; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.hud p { display: flex; align-items: center; gap: .5rem; min-height: 3rem; padding: .3rem 1.1rem .15rem; border-radius: 999px; background: rgb(253 249 241 / .94); color: var(--color-dark); font-weight: 600; } .hud strong { min-width: 1.4em; font: 400 1.7rem/1 var(--font-display); text-align: center; font-variant-numeric: tabular-nums; }
+.hud p[data-low='true'] { background: var(--color-rust); color: #fff; } .hud button { margin-left: auto; } .hud .tries { line-height: 1.2; }
+@media (max-width: 639px) { .hud { gap: .4rem; } .hud p { padding-inline: .8rem; min-height: 2.6rem; } .hud .tries { order: 5; font-size: 1rem; } }
+.cheer { position: absolute; top: 19%; left: 0; right: 0; text-align: center; font: 400 clamp(1.9rem, 5vw, 3.2rem)/1.1 var(--font-display); color: var(--color-paper); -webkit-text-stroke: 7px var(--color-dark); paint-order: stroke fill; pointer-events: none; animation: cheer 1.8s both; }
+@keyframes cheer { 0% { opacity: 0; transform: scale(.7); } 12% { opacity: 1; transform: scale(1.06); } 20%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+#aim { position: fixed; left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none; } #aim::before, #aim::after { content: ''; position: absolute; border-radius: 50%; } #aim::before { inset: -1.3rem; border: 3px solid var(--color-paper); box-shadow: 0 0 0 2px rgb(40 32 25 / .7), inset 0 0 0 2px rgb(40 32 25 / .5); } #aim::after { inset: -.2rem; background: var(--color-rust); box-shadow: 0 0 0 2px var(--color-paper); }
+#meter { position: absolute; left: 50%; bottom: max(2.5rem, 7svh); width: min(26rem, 82vw); height: 1.7rem; translate: -50% 0; border-radius: 999px; overflow: hidden; background: rgb(40 32 25 / .8); border: 3px solid var(--color-paper); opacity: 0; pointer-events: none; }
+#meter b { position: absolute; inset: 0 auto 0 calc(var(--a) * 100%); width: calc((var(--b) - var(--a)) * 100%); background: #2f8f5b; opacity: .75; } #meter i { position: absolute; z-index: 1; inset: 0 auto 0 0; width: calc(var(--v) * 100%); background: var(--color-orange); border-right: 4px solid var(--color-paper); opacity: .85; } #meter[data-bad] i { background: #d0361c; }
+@media (prefers-reduced-motion: reduce) { .cheer { animation: none; } }

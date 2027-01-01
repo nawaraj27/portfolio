@@ -43,13 +43,15 @@ export function liveTree(color = '#8FA552', scale = 1): LiveTree {
 export class Land {
   root = new THREE.Group(); grass: THREE.InstancedMesh; private focus = { value: new THREE.Vector3() }; private groups: THREE.InstancedMesh[] = []; water: THREE.ShaderMaterial; drops: THREE.Vector4[]; private nextDrop = 0
   constructor(level: number) {
-    const M = 220, dx = SPAN / M, heights = new Float32Array((M + 1) ** 2), pos: number[] = [], uv: number[] = [], idx: number[] = []
+    const M = [176, 150, 120, 100][level], dx = SPAN / M, heights = new Float32Array((M + 1) ** 2), pos: number[] = [], uv: number[] = [], idx: number[] = []
     for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) { const x = MID.x - SPAN / 2 + i * dx, z = MID.z - SPAN / 2 + j * dx, y = height(x, z); heights[j * (M + 1) + i] = y; pos.push(x, y, z); uv.push(i / M, j / M) }
     for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const k = j * (M + 1) + i; idx.push(k, k + M + 1, k + 1, k + 1, k + M + 1, k + M + 2) }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals()
     const Q = 640, px = new Uint8Array(Q * Q * 4), a = C('#A3B562'), b = C('#CDC878'), c2 = C('#8FA658'), way = C('#DDC294'), paved = C('#D8C3A0'), mud = C('#B79A68'), k = new THREE.Color(), rnd = seeded(3), P = Object.entries(PLACES) as [PlaceId, (typeof PLACES)['top']][]
+    // distances are worked out on a coarse grid and blended: the same picture in a tenth of the time
+    const N = 201, D = new Float32Array(N * N * 3); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = MID.x + (i / (N - 1) - .5) * SPAN, z = MID.z + (j / (N - 1) - .5) * SPAN, n = near(x, z); D.set([n.d, n.way, onTrack(x, z)], (j * N + i) * 3) } const out = { d: 0, way: 0, road: 0 }, field = (u: number, v: number) => { const X = u * (N - 1), Y = v * (N - 1), i = Math.min(N - 2, Math.floor(X)), j = Math.min(N - 2, Math.floor(Y)), fx = X - i, fy = Y - j, o = (j * N + i) * 3, g = (c: number) => (D[o + c] * (1 - fx) + D[o + 3 + c] * fx) * (1 - fy) + (D[o + N * 3 + c] * (1 - fx) + D[o + N * 3 + 3 + c] * fx) * fy; out.d = g(0); out.way = g(1); out.road = g(2); return out }
     for (let j = 0; j < Q; j++) for (let i = 0; i < Q; i++) {
-      const x = MID.x + (i / (Q - 1) - .5) * SPAN, z = MID.z + (j / (Q - 1) - .5) * SPAN, n = near(x, z), v = Math.sin(x * .31 + Math.sin(z * .22) * 2) * .5 + .5, w = Math.sin(x * .9 - z * .7) * Math.sin(x * .37 + z * 1.1) * .5 + .5
+      const x = MID.x + (i / (Q - 1) - .5) * SPAN, z = MID.z + (j / (Q - 1) - .5) * SPAN, n = field(i / (Q - 1), j / (Q - 1)), v = Math.sin(x * .31 + Math.sin(z * .22) * 2) * .5 + .5, w = Math.sin(x * .9 - z * .7) * Math.sin(x * .37 + z * 1.1) * .5 + .5
       let grow = 1; k.copy(a).lerp(b, v * .55 + rnd() * .12).lerp(c2, w * .45)
       const edge = Math.sin(x * 2.3) * .16 + Math.sin(z * 2.9) * .16, p = 1 - S(n.way + edge, 1.0, 1.7); k.lerp(way, p); grow *= 1 - p
       if (n.d < 16) for (const [id, pl] of P) {
@@ -59,7 +61,7 @@ export class Land {
         if (id === 'pitch' && Math.abs(q.x) < 8.3 && q.z > -4.6 && q.z < 4.8) { k.set(Math.floor((q.x + 20) / 1.6) % 2 ? '#8DAA52' : '#9DB85E'); grow = .0 }
         if (id === 'top' && Math.abs(q.z - 1.2) < .9 + edge && Math.abs(q.x) < 11) { k.lerp(way, .9); grow *= .05 }
       }
-      const tr = onTrack(x, z); if (tr < 4.2) { const e = 1 - S(tr + edge, 2.9, 3.5); k.lerp(way, e * .8); grow *= 1 - e }
+      const tr = n.road; if (tr < 4.2) { const e = 1 - S(tr + edge, 2.9, 3.5); k.lerp(way, e * .8); grow *= 1 - e }
       const o = (j * Q + i) * 4, s = k.clone().convertLinearToSRGB(); px[o] = s.r * 255; px[o + 1] = s.g * 255; px[o + 2] = s.b * 255; px[o + 3] = grow * 255
     }
     const map = new THREE.DataTexture(px, Q, Q); map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true
@@ -88,7 +90,7 @@ export class Land {
     mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh
   }
   private forest(level: number) {
-    const k = kit(), r = seeded(41), cells = new Map<string, { m: THREE.Matrix4; c: THREE.Color; pine: boolean }[]>(), want = [430, 330, 210, 110][level], o = new THREE.Object3D(), tones = ['#93AA56', '#7E9A4C', '#A9B45E', '#D9964A', '#C77A3A', '#B7B15C', '#E3AE5C'], list: [number, number][] = []; let tries = 0
+    const k = kit(), shy = toon({ map: k.leaf, color: C('#ffffff'), vertexColors: true }, { soft: true, rim: 0, shade: '#8a7a5a', wind: .05, card: true, shy: true }), r = seeded(41), cells = new Map<string, { m: THREE.Matrix4; c: THREE.Color; pine: boolean }[]>(), want = [430, 330, 210, 110][level], o = new THREE.Object3D(), tones = ['#93AA56', '#7E9A4C', '#A9B45E', '#D9964A', '#C77A3A', '#B7B15C', '#E3AE5C'], list: [number, number][] = []; let tries = 0
     while (list.length < want && tries++ < 9000) {
       const x = (r() - .5) * 236, z = MID.z + (r() - .5) * 190, n = near(x, z); if (n.way < 3.2 || n.d < FLAT - .5 || onTrack(x, z) < 5.4) continue
       // keep the camera's view of each place open
@@ -96,7 +98,7 @@ export class Land {
       if (list.some(([a, b]) => Math.hypot(a - x, b - z) < 2.6)) continue; list.push([x, z]); const pine = r() > .62, s = (pine ? 1.15 : 1) * (.95 + r() * .75); o.position.set(x, height(x, z) - .08, z); o.rotation.set((r() - .5) * .08, r() * 6.28, (r() - .5) * .08); o.scale.set(s, s * (.9 + r() * .3), s); o.updateMatrix(); const key = `${Math.floor(x / 48)},${Math.floor(z / 48)}`; cells.set(key, [...(cells.get(key) ?? []), { m: o.matrix.clone(), c: C(pine ? ['#5F7F4A', '#4F7350', '#6F8A4E'][Math.floor(r() * 3)] : tones[Math.floor(r() * tones.length)]), pine }])
     }
     for (const cell of cells.values()) for (const pine of [false, true]) { const t = cell.filter((e) => e.pine === pine); if (!t.length) continue
-      for (const [g, m, cast] of [[pine ? k.pine : k.round, k.mat, true], [pine ? k.pole : k.trunk, paint('#7A5238'), level < 2]] as [THREE.BufferGeometry, THREE.Material, boolean][]) { const i = new THREE.InstancedMesh(g, m, t.length); t.forEach((e, n) => { i.setMatrixAt(n, e.m); if (m === k.mat) i.setColorAt(n, e.c) }); i.castShadow = cast; i.receiveShadow = m !== k.mat; i.computeBoundingSphere(); this.groups.push(i); this.root.add(i) } }
+      for (const [g, m, cast] of [[pine ? k.pine : k.round, shy, true], [pine ? k.pole : k.trunk, paint('#7A5238', { shy: true }), level < 2]] as [THREE.BufferGeometry, THREE.Material, boolean][]) { const i = new THREE.InstancedMesh(g, m, t.length); t.forEach((e, n) => { i.setMatrixAt(n, e.m); if (m === shy) i.setColorAt(n, e.c) }); i.castShadow = cast; i.receiveShadow = m !== shy; i.computeBoundingSphere(); this.groups.push(i); this.root.add(i) } }
     const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.5, 1), paint('#B8AA98', { soft: true }), 90); for (let i = 0; i < 90; i++) { let x = 0, z = 0, n; do { x = (r() - .5) * 200; z = MID.z + (r() - .5) * 170; n = near(x, z) } while (n.way < 2.4 || n.d < 9 || onTrack(x, z) < 5); o.position.set(x, height(x, z), z); o.rotation.set(r() * 3, r() * 6, r() * 3); o.scale.set(.4 + r() * 1.1, .3 + r() * .6, .4 + r() * .9); o.updateMatrix(); rocks.setMatrixAt(i, o.matrix) } rocks.castShadow = rocks.receiveShadow = true; this.root.add(rocks)
   }
   private flowers(level: number) {
