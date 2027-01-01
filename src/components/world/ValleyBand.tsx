@@ -6,7 +6,7 @@ import { asset } from '../../lib/asset'
 /** An opening between two sections where the living valley shows through. Until the 3D arrives, or if it cannot, the painted valley stands in. */
 export function ValleyBand({ id, from, next, shape = 0 }: { id: string; from: string; next: string; shape?: 0 | 1 }) {
   return (
-    <div className="valley" data-valley={id} aria-hidden="true" style={{ '--from': from } as React.CSSProperties}>
+    <div className="valley" data-valley={id} aria-hidden="true" style={{ '--from': from, '--next': next } as React.CSSProperties}>
       {['far', 'mid', 'hill', 'front'].map((k) => <img key={k} src={asset(`landscape/${k}-s.webp`)} alt="" loading="lazy" decoding="async" />)}
       <Ridge color={next} shape={shape} />
     </div>

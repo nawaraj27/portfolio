@@ -106,7 +106,8 @@ export class Valley {
   request(s: Show) { this.wish = s; this.next = Math.min(this.next, this.t) }
   private direct() {
     if (this.show || this.t < this.next || this.t < this.quiet) return
-    const pool: [Show, number][] = [['chop', 3], ['football', 3], ['fish', 2.4], ['magic', 2.4], ['lantern', 1.3]], ready = pool.filter(([s]) => this.t - (this.last[s] ?? -99) > 45 && s !== this.shown.at(-1)), from = ready.length ? ready : pool.filter(([s]) => s !== this.shown.at(-1)); let r = Math.random() * from.reduce((n, q) => n + q[1], 0), pick = from[0][0]
+    // The lantern is the longest and highest thing to watch, so it rises once per visit, and only after three other events.
+    const pool = ([['chop', 3], ['football', 3], ['fish', 2.4], ['magic', 2.4], ['lantern', 1.3]] as [Show, number][]).filter(([s]) => s !== 'lantern' || (this.shown.length >= 3 && !this.shown.includes(s))), ready = pool.filter(([s]) => this.t - (this.last[s] ?? -99) > 45 && s !== this.shown.at(-1)), from = ready.length ? ready : pool.filter(([s]) => s !== this.shown.at(-1)); let r = Math.random() * from.reduce((n, q) => n + q[1], 0), pick = from[0][0]
     for (const [s, w] of from) { r -= w; if (r <= 0) { pick = s; break } } if (!this.shown.length) pick = 'chop'
     pick = this.wish ?? pick; this.wish = null; this.show = pick; this.shown.push(pick); this.last[pick] = this.t; this.people.forEach((p) => { p.stop(); p.busy = true })
     const play = { chop: () => this.chop(), fish: () => this.fishing(), football: () => this.football(), magic: () => this.magic(), lantern: () => this.sky() }[pick]
@@ -137,7 +138,7 @@ export class Valley {
   private frame(dt: number) {
     const c = this.camera; this.wide = c.aspect > 2; const room = Math.max(0, 7 - this.half()); const want = this.wide ? THREE.MathUtils.clamp(this.focus.x * .34, -1.5, 1.5) : THREE.MathUtils.clamp(this.show ? this.focus.x : this.a.x * .5 + this.b.x * .5, -room, room)
     this.camX += (want - this.camX) * (1 - Math.exp(-dt * 1.9)); this.shake *= Math.exp(-dt * 7); const s = this.shake * Math.sin(this.t * 55)
-    c.position.set(this.camX, (this.wide ? 2.35 : 1.95) + s, this.wide ? 12.2 : 8.6); c.lookAt(this.camX, (this.wide ? 1.42 : 1.16) + s * .5, 0); this.world.cam(this.camX)
+    c.position.set(this.camX, (this.wide ? 2.35 : 1.95) + s, this.wide ? 12.2 : 9.8); c.lookAt(this.camX, (this.wide ? 1.42 : .98) + s * .5, 0); this.world.cam(this.camX)
     this.key.position.x = this.camX - 5; this.key.target.position.x = this.camX
   }
   update(dt: number) {

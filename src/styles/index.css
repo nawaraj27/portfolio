@@ -245,7 +245,11 @@ a.tower:hover svg { translate: 0 -.3rem; }
 .quick { position: fixed; z-index: 40; inset: auto 0 0 0; display: flex; gap: .6rem; padding: .65rem max(1rem, env(safe-area-inset-right)) calc(.65rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); background: var(--color-cream); border-top: 1px solid rgb(73 55 45 / .16); transition: translate .3s, visibility .3s; }
 .quick .btn { flex: 1; }
 /* Room for the bar: nothing that is jumped to, opened or focused stops underneath it, and the page ends above it. */
-@media (max-width: 767px) { html { scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); } .section:not(#top, #contact) > .content { padding-bottom: calc(8.5rem + env(safe-area-inset-bottom)); } }
+@media (max-width: 767px) { html { scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); } .section:not(#top, #contact) > .content { padding-bottom: calc(8.5rem + env(safe-area-inset-bottom)); }
+  /* On phones a valley flows softly into its neighbours: no gap above, no cut-out edge below. */
+  .section:not(#top, #contact):has(+ .valley) > .content { padding-bottom: 1rem; } .valley + .section > .content { padding-top: 3rem; }
+  .valley { height: 20.5rem; } .valley > .ridge { display: none; }
+  .valley::after { content: ''; position: absolute; z-index: 3; inset: auto 0 -1px; height: 5rem; background: linear-gradient(to top in oklab, var(--next) 4%, color-mix(in oklab, var(--next) 84%, transparent) 24%, color-mix(in oklab, var(--next) 50%, transparent) 50%, color-mix(in oklab, var(--next) 16%, transparent) 76%, transparent); } }
 @media (min-width: 768px) { .quick { display: none; } }
 .quick[data-on='false'] { translate: 0 110%; visibility: hidden; }
 
