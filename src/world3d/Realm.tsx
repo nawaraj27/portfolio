@@ -34,7 +34,7 @@ function Living({ host, files, small, still }: Props) {
   useEffect(() => () => world.dispose(), [world])
   useFrame((_, d) => {
     if (!up) return
-    if (still) { if (++frames.current > 1) host.dataset.ready = ''; return }
+    if (still) { if (++frames.current > 1) host.dataset.ready = ''; else invalidate(); return }
     games.update(Math.min(d, .25)); world.update(d); host.dataset.place = world.here; const s = world.spots.get(world.here); host.dataset.show = s?.show ?? ''; host.dataset.done = s?.done.join(' ') ?? ''
     if (++frames.current === 3) { host.dataset.ready = ''; emit('realm'); if (scrollY < 40 && !games.now) world.dir.open() }
     // About a second of slow pictures steps the finish down one level. It never steps back up, so it cannot flicker.

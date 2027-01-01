@@ -71,6 +71,12 @@ test('reduced motion shows a still valley without games @phone', async ({ browse
   await p.evaluate(() => document.querySelector('#page [data-place=college]')!.scrollIntoView({ block: 'center' })); await expect.poll(() => p.evaluate(() => document.getElementById('realm')!.dataset.place)).toBe('college')
 })
 
+test('a still valley also appears when the graphics card needs seconds to prepare it', async ({ browser, baseURL }) => {
+  test.slow(); const p = await (await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 420, height: 700 } })).newPage()
+  await p.addInitScript(() => { const P = WebGL2RenderingContext.prototype, ext = P.getExtension, get = P.getProgramParameter; let t = 0; P.getExtension = function (this: WebGL2RenderingContext, n: string) { return n === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 0x91B1 } : ext.call(this, n as never) } as never; P.getProgramParameter = function (this: WebGL2RenderingContext, a: WebGLProgram, k: number) { if (k !== 0x91B1) return get.call(this, a, k); t ||= performance.now(); return performance.now() - t > 2500 } as never })
+  await p.goto(`${baseURL}?world=full`); await p.waitForSelector('#realm[data-ready]', { state: 'attached', timeout: 60_000 })
+})
+
 test('pause stops the valley and play starts it again', async ({ page }) => {
   test.slow(); await page.setViewportSize(size); await open(page); const t = () => page.evaluate(() => realm.spot('top').t); const b = page.getByTestId('motion-toggle'); await b.click(); let a = -1, same = 0; await expect.poll(async () => { const was = a; a = await t(); return same = a === was ? same + 1 : 0 }, { timeout: 40_000, intervals: [500] }).toBeGreaterThan(3); await page.waitForTimeout(1200); expect(await t()).toBe(a); await b.click(); await expect.poll(t, { timeout: 20_000 }).toBeGreaterThan(a)
 })
