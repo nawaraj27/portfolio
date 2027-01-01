@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-proof/
 .ssr/
 art/build/
 __pycache__/

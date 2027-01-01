@@ -18,6 +18,7 @@
     "@fontsource/mukta": "^6.0.0",
     "@fontsource/rozha-one": "^6.0.0",
     "@react-three/fiber": "^9.8.2",
+    "cannon-es": "^0.20.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.188.0"

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Motion proof</title>
+<meta name="claude:search" content="Motion proof for a portfolio character: one 3D builder close up, doing a full-body throw, axe chop and football throw-in, with clip name, frame, phase and frame rate on screen."></head>
+<body><div id="stage"></div>
+<section id="panel" aria-label="What is playing">
+  <h1><span id="clip">idle</span></h1><p id="from"></p>
+  <div id="bar"><i id="mark"></i></div><p class="big"><b id="phase">ready</b><span id="frame"></span></p>
+  <dl><div><dt>Hips turned</dt><dd id="hips"></dd></div><div><dt>Shoulders turned</dt><dd id="chest"></dd></div><div><dt>Screen speed</dt><dd id="fps"></dd></div><div><dt>Last move took</dt><dd id="took">–</dd></div></dl>
+</section>
+<section id="controls" aria-label="Controls">
+  <div role="group" aria-label="Move"><button data-move="Throw">Hand throw</button><button data-move="Chop">Chop</button><button data-move="ThrowIn">Football throw-in</button><button data-move="all">Play all</button></div>
+  <div role="group" aria-label="Frame rate"><span>Frame rate</span><button data-fps="0">Full</button><button data-fps="15">15</button><button data-fps="10">10</button></div>
+  <div role="group" aria-label="Options"><button id="slow">Quarter speed</button><button id="box">Show click box</button><span id="clicks">Click the character</span></div>
+</section>
+<script type="module" src="./main.tsx"></script></body></html>
