@@ -1,0 +1,48 @@
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { emit, on } from '../lib/bus'
+import { Arcade } from './games/Arcade'
+import type { Files } from './kit'
+import { World } from './World'
+
+const DPR = [1.6, 1.25, 1, .75]
+type Props = { host: HTMLElement; files: Files; small: boolean; still: boolean; seen: boolean }
+const PAGE = 'a, button, input, select, textarea, label, header, [role=group], .slab, .card, .quick, dialog'
+
+function Living({ host, files, small, still, rest }: Props & { rest: () => void }) {
+  const { camera, gl, scene, size, setDpr, invalidate } = useThree(), cam = camera as THREE.PerspectiveCamera, level = useRef(small ? 1 : 0), slow = useRef({ sum: 0, n: 0 }), frames = useRef(0), weak = useRef(0), full = useMemo(() => /[?&]world=full/.test(location.search), [])
+  const world = useMemo(() => { const w = new World(files, cam, small ? 1 : 0); w.renderer = gl; return w }, [files]), games = useMemo(() => new Arcade(world), [world])
+  const grade = (l: number) => { level.current = l; world.quality(l); setDpr(Math.min(devicePixelRatio, DPR[l])); host.dataset.quality = String(l) }
+  useEffect(() => { scene.fog = world.sky.fog; world.dir.size(size.width, size.height); world.px = size.height * gl.getPixelRatio(); world.dir.mark(); invalidate() }, [size, world])
+  useEffect(() => { world.dir.still = still; if (!still) return; let raf = 0; const draw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { world.update(.05); host.dataset.place = world.here; invalidate() }) }; draw(); const t = setTimeout(draw, 300); addEventListener('scroll', draw, { passive: true }); return () => { clearTimeout(t); cancelAnimationFrame(raf); removeEventListener('scroll', draw) } }, [still, world])
+  useEffect(() => {
+    grade(level.current); Object.assign(window, { realm: world, games }); const root = document.documentElement, tip = document.getElementById('tip')
+    const at = (e: { clientX: number; clientY: number }) => [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2] as const, free = (t: EventTarget | null) => !(t as Element | null)?.closest?.(PAGE) && !games.now
+    const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; const [x, y] = at(e), ok = free(e.target); Object.assign(world.pointer, { x, y, on: ok }); const h = ok && !still ? world.pick(x, y, innerWidth, innerHeight) : null; root.toggleAttribute('data-hot', !!h); if (tip) { tip.dataset.on = String(!!h?.hint); if (h?.hint) { tip.textContent = h.hint; tip.style.transform = `translate(${e.clientX + 16}px, ${e.clientY + 18}px)` } } }
+    const tap = (e: MouseEvent) => { if (!free(e.target) || still || getSelection()?.toString()) return; const [x, y] = at(e), h = world.pick(x, y, innerWidth, innerHeight); if (h) { h.f(); return } const g = world.ground(x, y); if (g) { world.push(g.x, g.z, 1, 1); world.fauna.startle(g.x, g.z, 4) } }
+    const leave = () => { world.pointer.on = false }; addEventListener('pointermove', move, { passive: true }); addEventListener('click', tap); root.addEventListener('pointerleave', leave)
+    const off = [on('play', ({ id }) => games.open(id)), on('open', ({ skip }) => { if (skip) world.dir.skip(); else world.dir.open() })]; const fit = new ResizeObserver(() => world.dir.mark()); fit.observe(document.getElementById('page')!)
+    return () => { removeEventListener('pointermove', move); removeEventListener('click', tap); root.removeEventListener('pointerleave', leave); off.forEach((f) => f()); fit.disconnect(); games.close() }
+  }, [world, still])
+  useEffect(() => () => world.dispose(), [world])
+  useFrame((_, d) => {
+    if (still) { if (++frames.current > 1) host.dataset.ready = ''; return }
+    games.update(Math.min(d, .25)); world.update(d); host.dataset.place = world.here; const s = world.spots.get(world.here); host.dataset.show = s?.show ?? ''; host.dataset.done = s?.done.join(' ') ?? ''
+    if (++frames.current === 3) { host.dataset.ready = ''; emit('realm'); if (scrollY < 40 && !games.now) world.dir.open() }
+    // About a second of slow pictures steps the finish down one level. It never steps back up, so it cannot flicker.
+    // A machine that cannot manage six pictures a second even then gets still pictures that follow the scroll.
+    const q = slow.current; if (frames.current > 12 && d < 2) { q.sum += d; q.n++ }
+    if (q.n >= 60 || (q.n >= 8 && q.sum / q.n > .09)) { const avg = q.sum / q.n; q.sum = q.n = 0; if (avg > (small ? 1 / 28 : 1 / 40) && level.current < 3) grade(level.current + 1); else if (level.current === 3 && avg > 1 / 6 && !full && ++weak.current > 2) { host.dataset.resting = ''; rest() } }
+  })
+  return <primitive object={world.scene} dispose={null} />
+}
+
+export function Realm(p: Props) {
+  const [resting, rest] = useState(false), still = p.still || resting
+  return (
+    <Canvas aria-hidden="true" shadows="percentage" flat onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', () => p.host.dispatchEvent(new Event('lost')))} frameloop={still ? 'demand' : p.seen ? 'always' : 'never'} camera={{ fov: 30, near: .4, far: 700, position: [0, 3, 30] }} gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }} style={{ pointerEvents: 'none' }} tabIndex={-1}>
+      <Living {...p} still={still} rest={() => rest(true)} />
+    </Canvas>
+  )
+}

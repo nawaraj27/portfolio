@@ -11,7 +11,16 @@ export type Events = {
   poke: { id: string }
   helloReady: undefined
   /** The AI agent walkthrough moved to a new step. */
-  agent: { state: 'think' | 'work' | 'done' }
+  agent: { state: 'think' | 'work' | 'done'; at?: 'ask' | 'plan' | 'search' | 'tool' | 'check' | 'answer' }
+  /** A group of skills was chosen. */
+  skill: { name: string }
+  /** The 3D valley is on screen. */
+  realm: undefined
+  /** Start a game, or show the list of games. */
+  play: { id?: string }
+  /** Play or skip the opening flight. */
+  open: { skip: boolean }
+  opened: { on: boolean }
   /** The visitor is pointing at a way to get in touch. */
   reach: undefined
 }

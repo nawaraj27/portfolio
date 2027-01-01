@@ -1,0 +1,4 @@
+// Pictures of any page of the dev server: node dev/shot.mjs <width>x<height> <path> <out.png> [<path> <out.png> ...]
+import { chromium } from '@playwright/test'
+const [size, ...rest] = process.argv.slice(2), [width, height] = size.split('x').map(Number), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] })
+for (let i = 0; i < rest.length; i += 2) { const p = await b.newPage({ viewport: { width, height } }); p.on('console', (m) => !/vite|React DevTools|GPU stall|404/.test(m.text()) && console.log(m.text().slice(0, 600))); p.on('pageerror', (e) => console.log('ERR', e.message)); await p.goto('http://127.0.0.1:5173/' + rest[i]); await p.waitForFunction(() => document.title === 'done', null, { timeout: 40000 }).catch((e) => console.log('timeout')); await p.screenshot({ path: rest[i + 1] }); await p.close() } await b.close()
