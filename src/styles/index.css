@@ -233,8 +233,10 @@ a.tower:hover svg { translate: 0 -.3rem; }
 @media (min-width: 768px) and (max-width: 1100px) { .agent-node { width: 7.7rem; padding-inline: .6rem; } }
 
 /* Phone and WhatsApp buttons on small screens */
-.quick { position: fixed; z-index: 40; inset: auto 0 0 0; display: flex; gap: .6rem; padding: .75rem 1rem max(.75rem, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(247 240 227 / .95) 35%); transition: translate .3s, visibility .3s; }
+.quick { position: fixed; z-index: 40; inset: auto 0 0 0; display: flex; gap: .6rem; padding: .65rem max(1rem, env(safe-area-inset-right)) calc(.65rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); background: var(--color-cream); border-top: 1px solid rgb(73 55 45 / .16); transition: translate .3s, visibility .3s; }
 .quick .btn { flex: 1; }
+/* Room for the bar: nothing that is jumped to, opened or focused stops underneath it, and the page ends above it. */
+@media (max-width: 767px) { html { scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); } .section:not(#top, #contact) > .content { padding-bottom: calc(8.5rem + env(safe-area-inset-bottom)); } }
 @media (min-width: 768px) { .quick { display: none; } }
 .quick[data-on='false'] { translate: 0 110%; visibility: hidden; }
 

@@ -37,6 +37,17 @@ test('navigation reaches every section', async ({ page }) => {
   }
 })
 
+test('a menu link never leaves a heading under the menu, or a last card under the contact bar @phone', async ({ page, isMobile }) => {
+  await ready(page)
+  for (const id of sections) {
+    await show(page, id); await page.waitForTimeout(250)
+    expect(await page.evaluate((i) => document.querySelector(`#${i} h2`)!.getBoundingClientRect().top - document.querySelector('header')!.getBoundingClientRect().bottom, id), id).toBeGreaterThan(20)
+  }
+  if (!isMobile) return
+  await page.locator('#projects article').last().evaluate((e) => e.scrollIntoView({ block: 'end', behavior: 'instant' as ScrollBehavior })); const bar = page.getByTestId('quick'); await expect(bar).toHaveAttribute('data-on', 'true')
+  await expect.poll(async () => (await bar.boundingBox())!.y - (await page.locator('#projects article').last().evaluate((e) => e.getBoundingClientRect().bottom))).toBeGreaterThan(0)
+})
+
 test('links point to the right places', async ({ page }) => {
   await page.goto('./')
   const urls = ['https://github.com/nawaraj27/job-to-you-', 'https://github.com/nawaraj27/job-recommendation-system', 'https://github.com/nawaraj27/paddleocr-', 'https://studiolaxmi.com', 'https://weddingclicknepal.com', 'https://nilkanthapress.com', 'https://vsic.edu.np', 'https://github.com/nawaraj27', 'mailto:gautamnavraj61@gmail.com', 'tel:+9779864298008', 'https://wa.me/9779864298008']
