@@ -4,7 +4,7 @@ import { Ball, chopDown, flags, lob, pagoda, shakeTree, skyLantern, splash, tumb
 import { liveTree, type LiveTree } from '../land'
 import { paint } from '../look'
 import { LAKE } from '../map'
-import { bobber, fish, log, rod } from '../props'
+import { bobber, fish, log, rod, rune } from '../props'
 import type { Someone } from '../Someone'
 import { block, box, draw, DUST, glow, LIGHT, solid, Spot, tube, V, WATER } from '../Spot'
 import { ease, pick, rand, seeded, type Story } from '../story'
@@ -18,7 +18,7 @@ export class Village extends Spot {
   build() {
     const mill = this.piece('building_windmill_yellow', 12.5, -10, -.5, 4.6, 'fan'); this.every((dt) => { mill.loose.rotation.z += dt * .7 }); this.add(pagoda(), -6.6, 0, -7.2, .25).scale.setScalar(1.12)
     for (const [n, x, z, a, k] of [['building_home_A_yellow', 5.4, -6.8, -.35, 3.6], ['building_home_B_yellow', 9, -5.4, -.6, 3.3], ['building_home_A_red', -11.6, -5, .6, 3.7], ['building_market_yellow', -10.6, -.4, .95, 2.5], ['building_well_yellow', 4.1, -2.9, -.4, 1.9], ['building_home_B_yellow', 1, -11, 0, 3.3]] as const) this.piece(n, x, z, a, k)
-    this.piece('crate_open', 7.3, -2.2, .5, 2.6); this.piece('barrel', 6.5, -2.9, 0, 2.8); this.piece('wheelbarrow', -4.4, -1.6, 2.4, 2.6); this.piece('sack', 7.9, -1.7, .4, 2.8); this.piece('bench', -2.9, -3.4, .1, 3.6)
+    const goods: THREE.Object3D[] = [this.piece('crate_open', 7.3, -2.2, .5, 2.6), this.piece('barrel', 6.5, -2.9, 0, 2.8), this.piece('sack', 7.9, -1.7, .4, 2.8)]; this.piece('wheelbarrow', -4.4, -1.6, 2.4, 2.6); this.piece('bench', -2.9, -3.4, .1, 3.6)
     const smoke = [[6.6, 3.2, -7.2], [-10.4, 3.3, -5.4]]; this.every((_, t) => { if (Math.random() < .028) { const [x, y, z] = pick(smoke); this.puff(x, y, z, 1, ['#F7EFE2', '#EBDFCB'], { speed: .1, up: .8, size: .13, life: 3, g: -.25, grow: 2.2 }) } void t })
     this.root.add(flags(V(-5.2, 3.9, -5.6), V(4.5, 2.9, -5.6), 26, 1.1), flags(V(5.6, 2.9, -5.2), V(9, 3.5, -3.8), 10, .5)); const T = grove(this, [[-8.6, -2.6, 1.15, '#D9964A'], [8.8, -1.2, 1.1]])
     const b = this.person('builder', 1.7, 1.5, 0, (p) => stroll(this, p, [[1.2, 1.6], [2.6, 1.1], [.2, 1.9], [3.6, 2]], { acts: ['wave', 'think', 'idle2', 'cheer', 'pushups'] })), kid = this.person('kid', 4.6, 1.3, -.5, (p) => chase(this, p)), baje = this.person('baje', -3, -2.6, 0, (p) => elder(this, p)), maya = this.person('maya', -5, 1.6, .5, (p) => stroll(this, p, [[-5.2, 1.5], [-6.6, .6], [-3.9, 2.2], [-7.4, 2]], { acts: ['folk', 'folk', 'pickup', 'wave'] })), post = this.person('courier', 13, .9, 0, (p) => rounds(this, p))
@@ -34,8 +34,24 @@ export class Village extends Spot {
       dance: () => this.with([maya, b, kid], (function* (s: Village): Story { yield* s.st.all(maya.go(-1.6, 1.7), b.go(.1, 2), kid.go(1.7, 1.6, 'run')); for (const p of [maya, b, kid]) { p.face(rand(-.2, .2)); p.feel('joy', 1) } maya.play('folk'); b.play('dance', { speed: 1.05 }); kid.play('dance', { speed: 1.2 }); for (let i = 0; i < 8; i++) { s.puff(rand(-3, 3), 2.6, rand(.5, 2), 5, ['#E8764A', '#F4B477', '#E9A3B4', '#F2D06B'], { speed: .6, up: .2, size: .045, life: 2.4, g: .9, spread: 1.6 }); yield .8 } yield* b.act('cheer') })(this)),
       lanterns: () => this.with([baje, maya], (function* (s: Village): Story { yield* s.st.all(maya.go(-3.4, 1.4), baje.go(-2, 1.9)); maya.face(.2); baje.face(0); yield* s.st.all(skyLantern(s, maya), skyLantern(s, baje)); baje.feel('joy', 1); yield* baje.act('wave') })(this)),
     }
+    const wiz = this.person('wizard', 6.2, 3, -.5, (p) => stroll(this, p, [[6.2, 2.9], [5.2, 3.2], [7, 2.3]], { acts: ['think', 'read', 'idle2', 'summon'] })), circle = this.add(rune(), 2.9, .05, .9); circle.scale.setScalar(1.25)
+    this.shows.magic = () => this.with([wiz, b, kid], spellOverSquare(this, wiz, b, kid, circle, goods))
     void post; this.st.start(this.perform(5))
   }
+}
+/** The wizard borrows the villagers' goods: they fly into a ring of light, one becomes a fish, all vanish, and even the child leaves the ground. */
+function* spellOverSquare(s: Spot, w: Someone, b: Someone, kid: Someone, circle: THREE.Mesh, goods: THREE.Object3D[]): Story {
+  const C = V(2.9, 1.75, .9), ink = circle.material as THREE.MeshBasicMaterial, home = goods.map((o) => ({ p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.x })), spark = (v: THREE.Vector3, n: number, o = {}) => s.puff(v.x, v.y, v.z, n, LIGHT, { speed: .5, up: .6, size: .035, life: 1, g: -.3, spread: .5, ...o }), big = fish(); let spin = 0, n = 0; big.visible = false; big.scale.setScalar(4); s.root.add(big)
+  const ring = (i: number, out: THREE.Vector3) => { const a = spin + i * 2.094; return out.set(C.x + Math.cos(a) * 1.35, C.y + .35 + Math.sin(a * 2 + i) * .18, C.z + Math.sin(a) * .9) }, v = V()
+  try {
+    yield* s.st.all(w.go(5.1, 1.7), b.go(.9, 1.7, 'run'), kid.go(2.9, 1.5, 'run')); w.faceTo(C.x, C.z); b.faceTo(C.x, C.z); kid.face(0); for (const p of [b, w]) p.look = () => s.out(C.x, C.y + .3, C.z); b.feel('browUp', 1)
+    w.play('summon', { speed: 1.1 }); circle.visible = true; yield* s.st.tween(1, (k) => { ink.opacity = k; circle.rotation.y = k * 2 })
+    w.play('raise', { speed: 1.1 }); s.loud(C.x, C.z, 8); yield* s.st.tween(2.2, (k) => { circle.rotation.y += .01; goods.forEach((o, i) => { const u = ease.inOut(THREE.MathUtils.clamp(k * 1.5 - i * .25, 0, 1)); ring(i, v); o.position.lerpVectors(home[i].p, v, u); o.position.y += Math.sin(u * Math.PI) * 1.6; o.rotation.set(u * 2 + i, u * 7, u); o.scale.setScalar(home[i].s * (1 - .45 * u)); if (++n % 9 === 0) spark(o.position, 1) }) })
+    w.play('spell', { speed: 1.2 }); kid.feel('joy', 1); kid.feel('browUp', 1); kid.play('cheer', { speed: .45, fade: .5 }); let turned = false
+    yield* s.st.tween(5, (k) => { spin += .016 + k * .035; circle.rotation.y += .012; ink.opacity = .8 + Math.sin(k * 40) * .2; kid.y = ease.inOut(Math.min(1, k * 3)) * ease.inOut(Math.min(1, (1 - k) * 4)) * 1.05 + Math.sin(k * 20) * .04 * Math.min(1, (1 - k) * 4); goods.forEach((o, i) => { ring(i, o.position); o.rotation.x += .012; o.rotation.y += .03; if (++n % 14 === 0) spark(o.position, 1) }); if (k > .45 && !turned) { turned = true; spark(goods[1].position, 24, { speed: 2, up: 1.4, life: .8 }); big.visible = true; goods[1].visible = false } big.position.copy(goods[1].position); big.rotation.set(Math.sin(k * 60) * .15, -spin - 2.094, 0) })
+    kid.y = 0; kid.play('jump', { loop: false, from: .6, fade: .1 }); w.play('shoot', { loop: false, speed: 1.1 }); yield .5; for (const o of [goods[0], big, goods[2]]) { spark(o.position, 26, { speed: 2.4, up: 2, life: 1, size: .045, g: 1.5 }); o.visible = false; yield .16 }
+    b.play('hit', { loop: false }); yield* s.st.tween(.7, (k) => { ink.opacity = 1 - k }); goods.forEach((o, i) => { o.visible = true; o.position.copy(home[i].p); o.quaternion.copy(home[i].q); o.scale.setScalar(home[i].s); spark(o.position, 14, { speed: 1.2, up: 1.2 }) }); w.face(0); w.look = null; yield* s.st.all(w.act('interact'), b.act('clap'), kid.act('jump', [], { speed: 1.2 }))
+  } finally { circle.visible = false; ink.opacity = 0; kid.y = 0; big.removeFromParent(); goods.forEach((o, i) => { o.visible = true; o.position.copy(home[i].p); o.quaternion.copy(home[i].q); o.scale.setScalar(home[i].s) }) }
 }
 /** A child after a butterfly that only they can see. */
 function* chase(s: Spot, p: Someone): Story { const a = rand(0, 6.28); p.feel('joy', 1); for (let i = 0; i < 3; i++) yield* p.go(4.6 + Math.cos(a + i * 1.5) * 1.6, 1.3 + Math.sin(a + i * 1.5) * .9, 'run'); yield* p.act('jump', [], { speed: 1.25 }); s.push(p.x, p.z, 1, .8); p.feel('joy', 0); yield* p.hold('idle2', rand(1, 2)) }
