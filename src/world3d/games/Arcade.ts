@@ -15,7 +15,7 @@ export class Arcade {
   now: Game | null = null; id = ''; private phase: GameState['phase'] = 'off'; private last = ''; private off: (() => void)[] = []; private start = { x: 0, y: 0, moved: false }; private ended = 0
   constructor(public w: World) {}
   /** Shows the list, or sets the scene of one game. */
-  open(id?: string) { if (!id) { this.close(); this.phase = 'menu'; this.say(); return } const G = MAKE[id]; if (!G) return; this.drop(); this.w.dir.skip(); this.w.dir.opening = 0; this.id = id; const g = this.now = new G(this.w); g.setup(); this.w.dir.frame = g.frame; this.phase = 'ready'; this.listen(); this.say() }
+  open(id?: string) { if (!id) { this.close(); this.phase = 'menu'; this.say(); return } const G = MAKE[id]; if (!G) return; this.drop(); this.w.dir.cut(); this.id = id; const g = this.now = new G(this.w); g.setup(); this.w.dir.frame = g.frame; this.phase = 'ready'; this.listen(); this.say() }
   play() { const g = this.now; if (!g || this.phase !== 'ready') return; g.waiting = false; g.note = ''; g.begin(); this.phase = 'play'; this.say() }
   again() { if (this.id) { this.open(this.id); this.play() } }
   private drop() { this.now?.end(); this.now = null; this.off.forEach((f) => f()); this.off = []; this.w.dir.frame = null; const a = document.getElementById('aim'); if (a) a.style.opacity = '0' }

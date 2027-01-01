@@ -41,7 +41,7 @@ for (const [id, bot] of Object.entries(BOTS as Record<string, () => unknown>)) t
 test('games are found in the page, listed, and leave the page as it was @phone', async ({ page }) => {
   test.slow(); await open(page); const menu = page.locator('#top [data-game]'); await menu.click(); const box = page.getByTestId('arena'); await expect(box.locator('[data-play]')).toHaveCount(10); await expect(box.locator('[data-play]').first()).toBeFocused()
   await box.locator('[data-play=hoops]').click(); await expect(box.getByRole('heading', { name: 'School yard hoops' })).toBeVisible(); await box.getByRole('button', { name: 'Back to the page' }).click()
-  await expect(box).toHaveCount(0); await expect(menu).toBeFocused(); expect(await page.evaluate(() => scrollY)).toBeLessThan(5); await page.getByRole('link', { name: 'See my projects' }).click(); await expect(page.locator('#projects h2')).toBeInViewport({ timeout: 15_000 })
+  await expect(box).toHaveCount(0); await expect(page.getByTestId('skip-opening')).toHaveCount(0); await expect(menu).toBeFocused(); expect(await page.evaluate(() => scrollY)).toBeLessThan(5); await page.getByRole('link', { name: 'See my projects' }).click(); await expect(page.locator('#projects h2')).toBeInViewport({ timeout: 15_000 })
 })
 
 test('a visitor can kick the ball and greet people with real clicks', async ({ page }) => {

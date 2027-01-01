@@ -16,6 +16,7 @@ export class Director {
   constructor(private w: World) {}
   /** The opening flight, over the trees and down to the square. */
   open() { if (this.still || this.opening) return; this.opening = 1; this.run = 0; emit('opened', { on: true }) }
+  cut() { if (this.opening) { this.opening = 0; emit('opened', { on: false }) } }
   skip() { if (!this.opening) return; this.opening = Math.min(this.opening, .25); this.run = Math.max(this.run, 5.2) }
   mark() { this.marks = [...document.querySelectorAll<HTMLElement>('#page [data-place]')].map((el) => ({ id: el.dataset.place as PlaceId, el, block: el.closest<HTMLElement>('[data-block]') ?? el })).filter((m) => ORDER.includes(m.id)) }
   size(W: number, H: number) { this.W = W; this.H = H }
