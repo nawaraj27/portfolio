@@ -29,7 +29,7 @@ export type Look = Tints & { size?: number; extras?: (o: { head: THREE.Object3D;
 
 /** One person of the valley: a mesh on a skeleton, a mood, and a routine. Time passes in small steps; the pose itself is worked out once per picture, or when a story needs to know where a hand is. */
 export class Someone {
-  root = new THREE.Group(); body: THREE.Object3D; bones: Record<string, THREE.Object3D> = {}; lines: THREE.Object3D[]; name: string; size: number
+  root = new THREE.Group(); body: THREE.Object3D; bones: Record<string, THREE.Object3D> = {}; lines: THREE.Object3D[]; inked = true; casts = true; name: string; size: number
   clip = 'idle'; look: THREE.Vector3 | (() => THREE.Vector3) | null = null; y = 0; rush: number; fistTo = { L: .12, R: .12 }
   private fist = { L: .12, R: .12 }; private mixer: THREE.AnimationMixer; private clips: Map<string, THREE.AnimationClip>; private now: THREE.AnimationAction | null = null; private time = 0; private length = 1; private speed = 1; private loop = true; private due = 0
   private faces: THREE.SkinnedMesh[] = []; private mood = { joy: 0, browUp: 0 }; private moodTo = { joy: 0, browUp: 0 }; private heading = 0; private turnTo = 0; private trip: { x: number; z: number; gait: Gait } | null = null; private lean = 0

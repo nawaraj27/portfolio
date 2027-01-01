@@ -1,18 +1,24 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import * as THREE from 'three'
+import type { PerspectiveCamera, WebGLRenderer } from 'three'
 import { emit, on } from '../lib/bus'
 import { Arcade } from './games/Arcade'
 import type { Files } from './kit'
 import { World } from './World'
 
-const DPR = [1.6, 1.25, 1, .75]
+const DPR = [1.5, 1.2, 1, .75]
+/** Where to begin, judged by the name of the graphics card. Built-in and phone chips start one or two steps down, so that nobody has to watch the picture being simplified. */
+function startAt(gl: WebGLRenderer, small: boolean) { const ask = /[?&]q=([0-3])/.exec(location.search); if (ask) return +ask[1]; let name = ''; try { const c = gl.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'); name = String(c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)) } catch { /* the browser keeps it private */ } if (/swiftshader|llvmpipe|basic render|software/i.test(name)) return 2; if (/intel(?!.*\barc\b)|mali|adreno|powervr|radeon\(tm\) graphics|vega \d/i.test(name)) return Math.max(1, +small * 2); return small ? 1 : 0 }
 type Props = { host: HTMLElement; files: Files; small: boolean; still: boolean; seen: boolean }
 const PAGE = 'a, button, input, select, textarea, label, header, [role=group], .slab, .card, .quick, dialog'
 
 function Living({ host, files, small, still, rest }: Props & { rest: () => void }) {
-  const { camera, gl, scene, size, setDpr, invalidate } = useThree(), cam = camera as THREE.PerspectiveCamera, level = useRef(small ? 1 : 0), slow = useRef({ sum: 0, n: 0 }), frames = useRef(0), weak = useRef(0), full = useMemo(() => /[?&]world=full/.test(location.search), [])
-  const world = useMemo(() => { const t = performance.now(), w = new World(files, cam, small ? 1 : 0); w.renderer = gl; host.dataset.built = String(Math.round(performance.now() - t)); return w }, [files]), games = useMemo(() => new Arcade(world), [world])
+  const { camera, gl, scene, size, setDpr, invalidate } = useThree(), cam = camera as PerspectiveCamera, first = useMemo(() => startAt(gl, small), []), level = useRef(first), slow = useRef({ sum: 0, n: 0 }), frames = useRef(0), weak = useRef(0), full = useMemo(() => /[?&]world=full/.test(location.search), [])
+  const world = useMemo(() => { const t = performance.now(), w = new World(files, cam, first); w.renderer = gl; w.stage = scene; host.dataset.built = String(Math.round(performance.now() - t)); return w }, [files]), games = useMemo(() => new Arcade(world), [world])
+  // Materials are prepared in the background before the first picture. Until then the painted poster stands there and the page stays quick.
+  const [up, setUp] = useState(false)
+  useEffect(() => { let gone = false; scene.fog = world.sky.fog; world.dir.size(size.width, size.height); world.update(.02); world.cold = false; const go = () => { if (!gone) setUp(true) }; gl.compileAsync(world.scene, cam, scene).then(go, go); return () => { gone = true } }, [world])
+  useEffect(() => { if (up) invalidate() }, [up])
   const grade = (l: number) => { level.current = l; world.quality(l); setDpr(Math.min(devicePixelRatio, DPR[l])); host.dataset.quality = String(l) }
   useEffect(() => { scene.fog = world.sky.fog; world.dir.size(size.width, size.height); world.px = size.height * gl.getPixelRatio(); world.dir.mark(); invalidate() }, [size, world])
   useEffect(() => { world.dir.still = still; if (!still) return; let raf = 0; const draw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { world.update(.05); host.dataset.place = world.here; invalidate() }) }; draw(); const t = setTimeout(draw, 300); addEventListener('scroll', draw, { passive: true }); return () => { clearTimeout(t); cancelAnimationFrame(raf); removeEventListener('scroll', draw) } }, [still, world])
@@ -27,15 +33,16 @@ function Living({ host, files, small, still, rest }: Props & { rest: () => void 
   }, [world, still])
   useEffect(() => () => world.dispose(), [world])
   useFrame((_, d) => {
+    if (!up) return
     if (still) { if (++frames.current > 1) host.dataset.ready = ''; return }
     games.update(Math.min(d, .25)); world.update(d); host.dataset.place = world.here; const s = world.spots.get(world.here); host.dataset.show = s?.show ?? ''; host.dataset.done = s?.done.join(' ') ?? ''
     if (++frames.current === 3) { host.dataset.ready = ''; emit('realm'); if (scrollY < 40 && !games.now) world.dir.open() }
     // About a second of slow pictures steps the finish down one level. It never steps back up, so it cannot flicker.
     // A machine that cannot manage six pictures a second even then gets still pictures that follow the scroll.
     const q = slow.current; if (frames.current > 12 && d < 2) { q.sum += d; q.n++ }
-    if (q.n >= 60 || (q.n >= 8 && q.sum / q.n > .09)) { const avg = q.sum / q.n; q.sum = q.n = 0; if (avg > (small ? 1 / 28 : 1 / 40) && level.current < 3) grade(level.current + 1); else if (level.current === 3 && avg > 1 / 6 && !full && ++weak.current > 2) { host.dataset.resting = ''; rest() } }
+    if (q.n >= 40 || (q.n >= 8 && q.sum / q.n > .09)) { const avg = q.sum / q.n; q.sum = q.n = 0; if (avg > (small ? 1 / 30 : 1 / 48) && level.current < 3) grade(level.current + 1); else if (level.current === 3 && avg > 1 / 6 && !full && ++weak.current > 2) { host.dataset.resting = ''; rest() } }
   })
-  return <primitive object={world.scene} dispose={null} />
+  return up && <primitive object={world.scene} dispose={null} />
 }
 
 export function Realm(p: Props) {

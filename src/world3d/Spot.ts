@@ -29,11 +29,13 @@ export function freeze<T extends THREE.Object3D>(o: T): T {
 }
 export const label = (text: string, { w = 256, h = 64, bg = '#F7F0E3', fg = '#282019', font = '600 34px Mukta, sans-serif' } = {}) => draw(w, h, (x) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = fg; x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, h / 2 + 3, w - 14) })
 
+/** A lamp of a place. The two real lights of the valley are lent to the brightest lamps in sight, because a changing number of lights would make the graphics card prepare every material again. */
+export class Lamp extends THREE.Object3D { color: THREE.Color; constructor(color: string, public intensity: number, public distance: number, public decay: number) { super(); this.color = new THREE.Color(color) } }
 /** Something the visitor can touch: a round area on the picture, and what happens. */
 export type Hot = { at: () => THREE.Vector3; r: number; f: () => void; hint?: string }
 /** One place of the valley, in its own coordinates: x to the right and z towards the visitor. */
 export abstract class Spot {
-  root = new THREE.Group(); st = new Stories(); phys = new Physics(); people: Someone[] = []; hot: Hot[] = []; p: Place; t = 0; private left = 0; private ticks: ((dt: number, t: number) => void)[] = []; playing = false; /** Undone when the valley closes. */ off: (() => void)[] = []
+  root = new THREE.Group(); st = new Stories(); phys = new Physics(); people: Someone[] = []; hot: Hot[] = []; p: Place; t = 0; private left = 0; private ticks: ((dt: number, t: number) => void)[] = []; playing = false; lamps: Lamp[] = []; /** Undone when the valley closes. */ off: (() => void)[] = []
   constructor(public w: World, public id: PlaceId) { this.p = ALL[id]; this.root.position.set(this.p.x, 0, this.p.z); this.root.rotation.y = this.p.turn; this.root.visible = false }
   abstract build(): void
   /** Runs when the visitor arrives here. */
@@ -53,7 +55,7 @@ export abstract class Spot {
   greet(p: Someone, n: number) { if (p.busy) return; const me = this; p.interrupt(this.st, (function* (): Story { p.stop(); p.feel('joy', 1); p.look = me.w.camera.position; yield* p.turn(p.x + Math.sin(me.toCam(p)) * 2, p.z + Math.cos(me.toCam(p)) * 2); me.puff(p.x, 1.75 * p.size, p.z, 12, LIGHT, { speed: 1.3, up: 2, size: .04, life: .9, g: 3 }); yield* p.act(['wave', 'jump', 'dance', 'cheer'][n % 4], [], { speed: 1.15 }) })()) }
   /** The direction from a person to the visitor. */
   toCam(p: { x: number; z: number }) { const c = this.in(this.w.camera.position.clone()); return Math.atan2(c.x - p.x, c.z - p.z) }
-  out(x: number, y: number, z: number) { return this.root.localToWorld(V(x, y, z)) }
+  out(x: number, y: number, z: number, to = V()) { return this.root.localToWorld(to.set(x, y, z)) }
   in(v: THREE.Vector3) { return this.root.worldToLocal(v) }
   puff(x: number, y: number, z: number, n: number, colors: string[], o: Parameters<World['bits']['burst']>[3] = {}) { if (o?.dir) o = { ...o, dir: o.dir.clone().applyAxisAngle(V(0, 1, 0), this.p.turn) }; this.w.bits.burst(this.out(x, y, z), n, colors, o) }
   /** Bends the grass and scares the birds here for a moment. */

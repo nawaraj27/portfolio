@@ -67,7 +67,7 @@ export class Land {
     const map = new THREE.DataTexture(px, Q, Q); map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true
     const mat = toon({ map, color: C('#fff') }, { soft: true, rim: 0, shade: '#8d8a5a' }), ground = new THREE.Mesh(g, mat); ground.receiveShadow = true; this.root.add(ground)
     const half = new Uint16Array(heights.length); for (let i = 0; i < half.length; i++) half[i] = THREE.DataUtils.toHalfFloat(heights[i]); const ht = new THREE.DataTexture(half, M + 1, M + 1, THREE.RedFormat, THREE.HalfFloatType); ht.minFilter = ht.magFilter = THREE.LinearFilter; ht.needsUpdate = true
-    this.grass = this.blades([9000, 5200, 2200, 900][level], map, ht); this.root.add(this.grass); this.forest(level); this.flowers(level)
+    this.grass = this.blades([7500, 4600, 2200, 800][level], map, ht); this.root.add(this.grass); this.forest(level); this.flowers(level)
     this.drops = [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, -99, 0)); this.water = waterMaterial(this.drops)
   }
   /** Grass follows the camera: the same blades are used again and again, wherever the visitor is. */

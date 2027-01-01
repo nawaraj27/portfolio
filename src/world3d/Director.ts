@@ -12,7 +12,7 @@ export type Frame = { place: PlaceId; x?: number; y?: number; z?: number; turn?:
 
 /** The camera. The page decides where it goes: each place belongs to a box in the page, and its subject is framed inside that box. */
 export class Director {
-  private marks: { id: PlaceId; el: HTMLElement; block: HTMLElement }[] = []; private s: Shot | null = null; private k = -1; W = 1; H = 1; frame: Frame | null = null; private f = 0; private shake = 0; private t = 0; private lean = { x: 0, y: 0 }; opening = 0; private run = 0; private pos = -1; private trip: { s: Shot; day: number; t: number; d: number } | null = null; private today = .1; still = false; private frustum = new THREE.Frustum(); private m = new THREE.Matrix4(); private ball = new THREE.Sphere(); private last: Frame | null = null
+  private marks: { id: PlaceId; el: HTMLElement; block: HTMLElement }[] = []; private s: Shot | null = null; private k = -1; W = 1; H = 1; frame: Frame | null = null; private f = 0; private shake = 0; private t = 0; private lean = { x: 0, y: 0 }; opening = 0; private run = 0; private pos = -1; private trip: { s: Shot; day: number; t: number; d: number } | null = null; private today = .1; still = false; frustum = new THREE.Frustum(); private m = new THREE.Matrix4(); private ball = new THREE.Sphere(); private last: Frame | null = null
   constructor(private w: World) {}
   /** The opening flight, over the trees and down to the square. */
   open() { if (this.still || this.opening) return; this.opening = 1; this.run = 0; emit('opened', { on: true }) }

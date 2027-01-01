@@ -18,6 +18,8 @@ let sway = 0, lastY = 0
 /** The copies drawn near the screen, for finding the one a visitor points at. */
 export const nearby = () => [...actors].filter((a) => a.near && a.visible && !a.frozen)
 function tick(now: number) {
+  // Behind him the 3D valley needs the graphics card too, so he is drawn every other picture there: 30 a second look the same on him.
+  if (now - last < 24 && document.documentElement.dataset.world === 'on') { raf = requestAnimationFrame(tick); return }
   // Real time, so a slow device drops frames instead of moving in slow motion. The limit stops a leap after the tab was hidden.
   const dt = Math.max(0, Math.min(.25, (now - last) / 1000)); last = now; let live = false
   if (dt) { const v = (scrollY - lastY) / innerHeight / dt; lastY = scrollY; sway += (Math.max(-1, Math.min(1, v * .5)) - sway) * (1 - Math.exp(-dt * 7)) }

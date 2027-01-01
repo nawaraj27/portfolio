@@ -16,7 +16,7 @@ export function Nav() {
   }, [])
   const go = (id: string) => { setOpen(false); emit('goto', { id }) }
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-brown/10 bg-cream/95 backdrop-blur-sm">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-brown/10 bg-cream/95">
       <div className="wrap flex h-16 items-center justify-between gap-4">
         <a href="#top" onClick={() => go('top')} className="pt-1 font-display text-2xl text-dark no-underline">{person.first} {person.last}</a>
         <div className="flex items-center gap-2 xl:flex-row-reverse xl:gap-3">

@@ -75,7 +75,7 @@ The build uses relative paths, so it works in a folder such as `/portfolio/` and
 
 - **Pause character** stops all movement, and the choice is remembered.
 - Visitors whose device asks for reduced motion see still poses.
-- `?world=off` at the end of the address shows the painted page, and `?world=full` keeps the valley moving on a slow machine. Devices that ask to save data get the painted page.
+- `?world=off` at the end of the address shows the painted page, `?world=full` keeps the valley moving on a slow machine, and `?q=0` to `?q=3` set the quality by hand. Devices that ask to save data get the painted page.
 - With reduced motion, or after Pause, the valley is a still picture that follows the scroll, and the games are hidden.
 - A machine too slow for the valley first gets simpler pictures, then still ones.
 - Without WebGL he still appears and changes pose, but his joints do not bend.
