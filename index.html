@@ -12,8 +12,8 @@
     <link rel="icon" type="image/webp" href="/favicon.webp" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script>
-      // Lay the page out for the 3D valley only where it can run. Add ?world=off to the address for the painted page.
-      (function () { try { var q = location.search, c = navigator.connection; if (/[?&]world=off/.test(q) || (c && c.saveData)) return; var g = document.createElement('canvas').getContext('webgl2'); if (!g) return; var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); document.documentElement.dataset.world = 'on' } catch (e) {} })()
+      // Lay the page out for the 3D valley only where it can run smoothly, so not on a machine without a graphics card. Add ?world=full to ask for it anyway, or ?world=off to the address for the painted page.
+      (function () { try { var q = location.search, c = navigator.connection; if (/[?&]world=off/.test(q) || (c && c.saveData)) return; var g = document.createElement('canvas').getContext('webgl2'); if (!g) return; var n = g.getExtension('WEBGL_debug_renderer_info'); if (!/[?&]world=full/.test(q) && /swiftshader|llvmpipe|basic render|software/i.test(String(g.getParameter(n ? n.UNMASKED_RENDERER_WEBGL : g.RENDERER)))) return; var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); document.documentElement.dataset.world = 'on' } catch (e) {} })()
     </script>
   </head>
   <body>

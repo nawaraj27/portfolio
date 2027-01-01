@@ -30,12 +30,18 @@ for (const world of ['off', 'full']) test(`page loads without errors and every p
   expect(errors).toEqual([])
 })
 
-test('navigation reaches every section', async ({ page }) => {
-  await page.goto('./')
+for (const world of ['off', 'full']) test(`navigation reaches every section (3D ${world})`, async ({ page }) => {
+  test.slow(); await page.goto(`./?world=${world}`); if (world === 'full') await page.waitForSelector('#realm[data-ready]', { state: 'attached', timeout: 60_000 })
   for (const id of sections) {
     await page.locator(`header a[href="#${id}"]`).click()
-    await expect(page.locator(`#${id} h2`)).toBeInViewport({ timeout: 10_000 })
+    await expect(page.locator(`#${id} h2`)).toBeInViewport({ timeout: world === 'full' ? 30_000 : 10_000 })
   }
+})
+
+test('a machine without a graphics card gets the light painted page, and no 3D download', async ({ page }) => {
+  const heavy: string[] = []; page.on('request', (r) => /mount-|\.glb/.test(r.url()) && heavy.push(r.url())); await page.goto('./'); await page.waitForSelector('#world[data-ready]', { state: 'attached' })
+  const soft = await page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'), e = g?.getExtension('WEBGL_debug_renderer_info'); return !g || /swiftshader|llvmpipe|basic render|software/i.test(String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER))) })
+  if (soft) { await expect(page.locator('html')).not.toHaveAttribute('data-world', 'on'); await page.waitForTimeout(1500); expect(heavy).toEqual([]); await expect(page.locator('[data-game]')).toHaveCount(0) } else await expect(page.locator('html')).toHaveAttribute('data-world', 'on')
 })
 
 for (const world of ['off', 'full']) test(`a menu link never leaves a heading under the menu, or a last card under the contact bar (3D ${world}) @phone`, async ({ page, isMobile }) => {

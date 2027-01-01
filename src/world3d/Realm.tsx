@@ -12,7 +12,7 @@ function startAt(gl: WebGLRenderer, small: boolean) { const ask = /[?&]q=([0-3])
 type Props = { host: HTMLElement; files: Files; small: boolean; still: boolean; seen: boolean }
 const PAGE = 'a, button, input, select, textarea, label, header, [role=group], .slab, .card, .quick, dialog'
 
-function Living({ host, files, small, still, rest }: Props & { rest: () => void }) {
+function Living({ host, files, small, still }: Props) {
   const { camera, gl, scene, size, setDpr, invalidate } = useThree(), cam = camera as PerspectiveCamera, first = useMemo(() => startAt(gl, small), []), level = useRef(first), slow = useRef({ sum: 0, n: 0 }), frames = useRef(0), weak = useRef(0), full = useMemo(() => /[?&]world=full/.test(location.search), [])
   const world = useMemo(() => { const t = performance.now(), w = new World(files, cam, first); w.renderer = gl; w.stage = scene; host.dataset.built = String(Math.round(performance.now() - t)); return w }, [files]), games = useMemo(() => new Arcade(world), [world])
   // Materials are prepared in the background before the first picture. Until then the painted poster stands there and the page stays quick.
@@ -38,18 +38,17 @@ function Living({ host, files, small, still, rest }: Props & { rest: () => void 
     games.update(Math.min(d, .25)); world.update(d); host.dataset.place = world.here; const s = world.spots.get(world.here); host.dataset.show = s?.show ?? ''; host.dataset.done = s?.done.join(' ') ?? ''
     if (++frames.current === 3) { host.dataset.ready = ''; emit('realm'); if (scrollY < 40 && !games.now) world.dir.open() }
     // About a second of slow pictures steps the finish down one level. It never steps back up, so it cannot flicker.
-    // A machine that cannot manage six pictures a second even then gets still pictures that follow the scroll.
+    // A machine that cannot manage six pictures a second even then goes back to the painted page, which is light and keeps moving.
     const q = slow.current; if (frames.current > 12 && d < 2) { q.sum += d; q.n++ }
-    if (q.n >= 40 || (q.n >= 8 && q.sum / q.n > .09)) { const avg = q.sum / q.n; q.sum = q.n = 0; if (avg > (small ? 1 / 30 : 1 / 48) && level.current < 3) grade(level.current + 1); else if (level.current === 3 && avg > 1 / 6 && !full && ++weak.current > 2) { host.dataset.resting = ''; rest() } }
+    if (q.n >= 40 || (q.n >= 8 && q.sum / q.n > .09)) { const avg = q.sum / q.n; q.sum = q.n = 0; if (avg > (small ? 1 / 30 : 1 / 48) && level.current < 3) grade(level.current + 1); else if (level.current === 3 && avg > 1 / 6 && !full && ++weak.current > 2) host.dispatchEvent(new Event('lost')) }
   })
   return up && <primitive object={world.scene} dispose={null} />
 }
 
 export function Realm(p: Props) {
-  const [resting, rest] = useState(false), still = p.still || resting
   return (
-    <Canvas aria-hidden="true" shadows="percentage" flat onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', () => p.host.dispatchEvent(new Event('lost')))} frameloop={still ? 'demand' : p.seen ? 'always' : 'never'} camera={{ fov: 30, near: .4, far: 700, position: [0, 3, 30] }} gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }} style={{ pointerEvents: 'none' }} tabIndex={-1}>
-      <Living {...p} still={still} rest={() => rest(true)} />
+    <Canvas aria-hidden="true" shadows="percentage" flat onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', () => p.host.dispatchEvent(new Event('lost')))} frameloop={p.still ? 'demand' : p.seen ? 'always' : 'never'} camera={{ fov: 30, near: .4, far: 700, position: [0, 3, 30] }} gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }} style={{ pointerEvents: 'none' }} tabIndex={-1}>
+      <Living {...p} />
     </Canvas>
   )
 }

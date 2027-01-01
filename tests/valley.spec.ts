@@ -72,7 +72,7 @@ test('reduced motion shows a still valley without games @phone', async ({ browse
 })
 
 test('pause stops the valley and play starts it again', async ({ page }) => {
-  test.slow(); await page.setViewportSize(size); await open(page); const t = () => page.evaluate(() => realm.spot('top').t); const b = page.getByTestId('motion-toggle'); await b.click(); let a = -1; await expect.poll(async () => { const was = a; a = await t(); return a === was }, { timeout: 20_000, intervals: [500] }).toBe(true); await page.waitForTimeout(1200); expect(await t()).toBe(a); await b.click(); await expect.poll(t, { timeout: 20_000 }).toBeGreaterThan(a)
+  test.slow(); await page.setViewportSize(size); await open(page); const t = () => page.evaluate(() => realm.spot('top').t); const b = page.getByTestId('motion-toggle'); await b.click(); let a = -1, same = 0; await expect.poll(async () => { const was = a; a = await t(); return same = a === was ? same + 1 : 0 }, { timeout: 40_000, intervals: [500] }).toBeGreaterThan(3); await page.waitForTimeout(1200); expect(await t()).toBe(a); await b.click(); await expect.poll(t, { timeout: 20_000 }).toBeGreaterThan(a)
 })
 
 test('without WebGL, or when the graphics card gives up, the painted page stands in @phone', async ({ browser, baseURL }) => {
