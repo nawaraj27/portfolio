@@ -8,7 +8,8 @@ type State = { pose: string; x: number; y: number; visible: boolean }
 /** Pose and position of one copy of the character. y is where his feet are on the page. */
 const state = (p: Page, id: string) => p.evaluate((k): State => { const e = document.querySelector<HTMLElement>(`[data-actor="${k}"]`)!, r = e.getBoundingClientRect(); return { pose: e.dataset.pose!, x: Math.round(r.x), y: Math.round(r.y + scrollY), visible: getComputedStyle(e).visibility !== 'hidden' } }, id)
 const pose = (p: Page, id: string) => expect.poll(async () => (await state(p, id)).pose, { timeout: 15_000, intervals: [60] })
-const ready = async (p: Page) => { await p.goto('./'); await p.waitForSelector('#world[data-ready]', { state: 'attached' }) }
+/** The painted page, which stands in wherever 3D cannot run. valley.spec.ts covers the 3D one. */
+const ready = async (p: Page) => { await p.goto('./?world=off'); await p.waitForSelector('#world[data-ready]', { state: 'attached' }) }
 const show = (p: Page, id: string) => p.evaluate((k) => document.getElementById(k)!.scrollIntoView({ behavior: 'instant' as ScrollBehavior }), id)
 const sections = ['about', 'agents', 'skills', 'projects', 'websites', 'experience', 'education', 'contact']
 
@@ -19,11 +20,11 @@ test('content is readable without JavaScript @phone', async ({ browser, baseURL 
   for (const t of ['CareerAI', 'Studio Laxmi', 'Data Analysis Intern', 'Bachelor of Computer Applications']) await expect(p.getByText(t, { exact: false }).first()).toBeVisible()
 })
 
-test('page loads without errors and every picture is found', async ({ page }) => {
+for (const world of ['off', 'full']) test(`page loads without errors and every picture is found (3D ${world})`, async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`))
-  await ready(page); await expect(page.getByTestId('hello')).toBeVisible({ timeout: 20_000 })
+  await page.goto(`./?world=${world}`); await expect(page.getByTestId('hello')).toBeVisible({ timeout: 20_000 }); if (world === 'full') await page.waitForSelector('#realm[data-ready]', { state: 'attached', timeout: 45_000 })
   for (const id of sections) { await show(page, id); await page.waitForTimeout(250) }
   expect(await page.evaluate(() => [...document.images].filter((i) => i.complete && i.src && !i.naturalWidth).map((i) => i.src))).toEqual([])
   expect(errors).toEqual([])
@@ -37,8 +38,8 @@ test('navigation reaches every section', async ({ page }) => {
   }
 })
 
-test('a menu link never leaves a heading under the menu, or a last card under the contact bar @phone', async ({ page, isMobile }) => {
-  await ready(page)
+for (const world of ['off', 'full']) test(`a menu link never leaves a heading under the menu, or a last card under the contact bar (3D ${world}) @phone`, async ({ page, isMobile }) => {
+  await page.goto(`./?world=${world}`); await page.waitForSelector('#world[data-ready]', { state: 'attached' })
   for (const id of sections) {
     await show(page, id); await page.waitForTimeout(250)
     expect(await page.evaluate((i) => document.querySelector(`#${i} h2`)!.getBoundingClientRect().top - document.querySelector('header')!.getBoundingClientRect().bottom, id), id).toBeGreaterThan(20)
@@ -208,8 +209,8 @@ test('everything is reachable by keyboard', async ({ page }) => {
   const d = page.locator('#projects article').first().getByRole('button', { name: 'about CareerAI' }); await d.focus(); await page.keyboard.press('Enter'); await expect(d).toHaveAttribute('aria-expanded', 'true')
 })
 
-for (const w of [320, 390, 768, 1024, 1440]) test(`no sideways scrolling at ${w}px`, async ({ page }) => {
-  await page.setViewportSize({ width: w, height: 800 }); await page.goto('./')
+for (const w of [320, 390, 768, 1024, 1440]) for (const world of ['off', 'on']) test(`no sideways scrolling at ${w}px (3D ${world})`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: 800 }); await page.goto(`./?world=${world}`)
   expect(await page.evaluate(() => { const out = [...document.querySelectorAll('main h1, main h2, main h3, main p, main a, main button, main li')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) }).map((e) => e.textContent); return [document.documentElement.scrollWidth - innerWidth, ...out] })).toEqual([0])
 })
 
