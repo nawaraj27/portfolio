@@ -7,7 +7,7 @@ export default defineConfig({
   testDir: 'tests', timeout: 60_000, workers: process.env.CI ? 2 : 3, fullyParallel: true, reporter: 'list',
   use: { baseURL, launchOptions },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, launchOptions } },
+    { name: 'desktop', grepInvert: /@only-phone/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, launchOptions } },
     { name: 'phone', use: { ...devices['Pixel 7'], deviceScaleFactor: 1, launchOptions }, grep: /@phone/ },
   ],
   webServer: process.env.SITE_URL ? undefined : { command: 'npx vite preview --port 4173 --strictPort', url: baseURL, reuseExistingServer: true },

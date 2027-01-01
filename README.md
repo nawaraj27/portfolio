@@ -71,6 +71,10 @@ GitHub Pages is free for public repositories. In the repository, **Settings > Pa
 
 The build uses relative paths, so it works in a folder such as `/portfolio/` and at the root of a custom domain without changes. Use `asset()` from `src/lib/asset.ts` for any file in `public/`. To test a published copy, run `SITE_URL=https://nawaraj27.github.io/portfolio/ npm test`.
 
+## Search engines
+
+The title and description are in `index.html`. The address, sharing picture, facts about the person, `robots.txt` and `sitemap.xml` are written by `scripts/prerender.mjs`. When the site gets its own domain, change the address in `src/content/site.json`. `node dev/og.mjs` renews the sharing picture.
+
 ## Accessibility
 
 - **Pause character** stops all movement, and the choice is remembered.

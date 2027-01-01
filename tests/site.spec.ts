@@ -214,8 +214,7 @@ for (const w of [320, 390, 768, 1024, 1440]) for (const world of ['off', 'on']) 
   expect(await page.evaluate(() => { const out = [...document.querySelectorAll('main h1, main h2, main h3, main p, main a, main button, main li')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) }).map((e) => e.textContent); return [document.documentElement.scrollWidth - innerWidth, ...out] })).toEqual([0])
 })
 
-test('phone: menu, contact bar and peeking work @phone', async ({ page, isMobile }) => {
-  test.skip(!isMobile)
+test('phone: menu, contact bar and peeking work @phone @only-phone', async ({ page }) => {
   await ready(page); const quick = page.getByTestId('quick'); await expect(quick).toHaveAttribute('data-on', 'false')
   await page.getByRole('button', { name: 'Open menu' }).tap(); await page.locator('header a[href="#projects"]').tap(); await expect(page.locator('#projects h2')).toBeInViewport()
   await expect(quick).toHaveAttribute('data-on', 'true'); await expect(quick.locator('a[href="tel:+9779864298008"]')).toBeVisible(); await expect(quick.locator('a[href="https://wa.me/9779864298008"]')).toBeVisible()
