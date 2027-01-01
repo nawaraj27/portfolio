@@ -124,7 +124,7 @@ export function Contact() {
         <div className="scene" data-place="end" />
         <div className="wrap content"><div className="slab dark"><p className="font-display text-3xl text-cream sm:text-4xl">Thank you for walking the whole valley</p><p className="mt-2 text-sand">The lanterns are for everyone who came this far.</p><div className="mt-5 flex flex-wrap gap-3"><ToTop className="btn btn-solid" /><Play className="btn btn-light">Play a game</Play></div></div></div>
       </div>
-      <footer className="relative z-2 bg-dark py-8 text-cream max-md:pb-28"><div className="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2"><span>{person.first} {person.last}</span><span>{person.location}</span><ToTop className="btn btn-light foot-top" /></div></footer>
+      <footer className="relative z-2 bg-dark/98 py-8 text-cream max-md:pb-28"><div className="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2"><span>{person.first} {person.last}</span><span>{person.location}</span><ToTop className="btn btn-light foot-top" /></div></footer>
     </section>
   )
 }
