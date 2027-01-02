@@ -12,7 +12,7 @@ export class Pose { q = new Float32Array(N * 4); p = new Float32Array(3) }
 
 /** A move: poses at an even rate, so that any moment can be read directly. */
 export class Move {
-  n: number
+  n: number; /** The body ends further forward than it began: the person is moved there when the move is over. */ step = false
   constructor(public name: string, public length: number, public q: Float32Array, public p: Float32Array) { this.n = p.length / 3 - 1 }
   at(t: number, loop: boolean, out: Pose) {
     const f = (loop ? ((t % this.length) + this.length) % this.length : clamp(t, 0, this.length)) / this.length * this.n, i = Math.min(this.n - 1, Math.floor(f)), k = f - i, a = this.q, A = i * N * 4, B = A + N * 4
@@ -72,7 +72,7 @@ const books = new WeakMap<GLTF, Map<string, Move>>()
 export function movesOf(gltf: GLTF) {
   let all = books.get(gltf); if (all) return all; books.set(gltf, all = new Map()); const rest = {} as Rest; gltf.scene.traverse((o) => { if ((o as THREE.Bone).isBone && o.name in INDEX) rest[o.name as Joint] = o.position.clone() }); rest.hips.add(gltf.scene.getObjectByName('root')!.position)
   for (const c of gltf.animations) { const n = Math.max(2, Math.round(c.duration * HZ)), q = new Float32Array((n + 1) * N * 4), p = new Float32Array((n + 1) * 3); for (let f = 0; f <= n; f++) JOINTS.forEach((_, i) => { q[(f * N + i) * 4 + 3] = 1 }); for (const t of c.tracks) { const [bone, what] = t.name.split('.'), i = INDEX[bone as Joint]; if (i === undefined) continue; const g = (t as THREE.KeyframeTrack & { createInterpolant: (r?: unknown) => THREE.Interpolant }).createInterpolant(undefined); for (let f = 0; f <= n; f++) { const v = g.evaluate(Math.min(c.duration, f / n * c.duration)) as unknown as number[]; if (what === 'quaternion') for (let k = 0; k < 4; k++) q[(f * N + i) * 4 + k] = v[k]; else if (what === 'position' && bone === 'hips') for (let k = 0; k < 3; k++) p[f * 3 + k] = v[k] } } const m = new Move(c.name, c.duration, q, p); untwist(m, rest); if (/^(walk|run|sneak)$/.test(c.name)) for (let k = c.name === 'run' ? 1 : 3; k--;) soften(m); all.set(c.name, m) }
-  for (const [name, a] of Object.entries(AUTHORED)) { const m = author(name, a.length, a.keys, rest, !!a.loop); const r = gltf.scene.getObjectByName('root')!.position; for (let f = 0; f <= m.n; f++) { m.p[f * 3] -= r.x; m.p[f * 3 + 1] -= r.y; m.p[f * 3 + 2] -= r.z } all.set(name, m) } return all
+  for (const [name, a] of Object.entries(AUTHORED)) { const m = author(name, a.length, a.keys, rest, !!a.loop); const r = gltf.scene.getObjectByName('root')!.position; for (let f = 0; f <= m.n; f++) { m.p[f * 3] -= r.x; m.p[f * 3 + 1] -= r.y; m.p[f * 3 + 2] -= r.z } m.step = !!a.step; all.set(name, m) } return all
 }
 
 // ---- springs
@@ -103,6 +103,8 @@ export class Body {
     for (let i = 0; i < N; i++) { const k = i * 4, j = i * 3; q1.fromArray(this.out, k); q2.fromArray(S.q, k); q3.fromArray(S2.q, k); log(q1.multiply(q4.copy(q2).invert()), this.x, j); log(q3.multiply(q4), l3, 0); for (let n = 0; n < 3; n++) this.v[j + n] = clamp(this.spin[j + n] - l3[n] * 60, -9, 9) }
     for (let n = 0; n < 3; n++) { this.px[n] = this.p[n] - S.p[n]; this.pw[n] = clamp(this.pv[n] - (S2.p[n] - S.p[n]) * 60, -2, 2) }
   }
+  /** How far the body has moved forward inside its move, taken out of the pose. */
+  forward(m: Move) { const d = this.p[2] - m.p[2]; this.p[2] -= d; return d }
   /** Writes the pose of this moment into the joints. */
   pose(m: Move, t: number, loop: boolean, dt: number) {
     m.at(t, loop, S); const [y, e] = fading(this.half, dt); let left = 0

@@ -35,7 +35,7 @@ export class World {
   /** The touchable thing under the pointer, if any. */
   pick(x: number, y: number, W: number, H: number) { const s = this.spots.get(this.here); if (!s) return null; let best: { f: () => void; hint?: string } | null = null, d = 1; const v = new THREE.Vector3(), c = this.camera; for (const h of s.hot) { v.copy(h.at()); const z = v.distanceTo(c.position); v.project(c); if (v.z > 1) continue; const r = h.r * H / (2 * z * Math.tan(c.fov * Math.PI / 360)) + 6, e = Math.hypot((v.x - x) * W / 2, (v.y - y) * H / 2) / r; if (e < d) { d = e; best = h } } return best }
   update(dt: number) {
-    dt = Math.min(dt, .25); this.t += dt; const view = this.dir.update(dt), near = [view.a, view.b].filter((v, i, l) => l.indexOf(v) === i); this.here = view.k > .5 ? view.b : view.a
+    dt = this.paused ? 0 : Math.min(dt, .25); this.t += dt; const view = this.dir.update(dt), near = [view.a, view.b].filter((v, i, l) => l.indexOf(v) === i); this.here = view.k > .5 ? view.b : view.a
     for (const id of near) this.spot(id).step(dt)
     for (const [id, s] of this.spots) { const on = near.includes(id) || this.dir.sees(s.p); if (s.root.visible !== on || !!s.root.parent !== on) { s.root.visible = on; if (on) this.scene.add(s.root); else this.scene.remove(s.root) } if (on) this.trim(s, view.at) }
     // one more place is built ahead in quiet moments, so that arriving never stutters
@@ -43,7 +43,7 @@ export class World {
     const P = AIR.uPush.value, s = this.spots.get(this.here); let n = 0; if (s) for (const p of s.people) if (p.moving && n < 2) { const v = s.out(p.x, 0, p.z); P[n++].set(v.x, v.z, .75, .9) } for (const q of this.pushes) { if (n < 5) P[n++].set(q.x, q.z, q.r, q.w); q.w *= Math.exp(-dt * 2.6); q.r += dt * 1.4 } this.pushes = this.pushes.filter((q) => q.w > .05); const m = this.pointer.on ? this.ground(this.pointer.x, this.pointer.y) : null; if (m && n < 6) P[n++].set(m.x, m.z, .8, .55); for (; n < 6; n++) P[n].w = 0
     this.light(); if (++this.beat % (this.level > 1 ? 3 : 2) === 0 || this.beat < 4) this.sky.sun.shadow.needsUpdate = true; this.sky.set(view.day); this.sky.follow(view.at, this.camera.position, view.turn, this.t); AIR.uEye.value.copy(this.camera.position); AIR.uAim.value.copy(view.at); this.land.update(view.at, this.t); this.fauna.update(dt, view.at, this.sky.night, this.px); this.bits.update(dt); (this.land.water.uniforms.sky.value as THREE.Color).copy(this.sky.fog.color)
   }
-  private calm = 1.5
+  private calm = 1.5; /** A game rests: the picture stands still. */ paused = false
   /** Frees the memory of the graphics card. */
   dispose() { for (const q of this.spots.values()) { q.st.stop(); q.off.forEach((f) => f()); this.scene.add(q.root) } this.scene.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); for (const k of [m.material].flat()) { if (!k) continue; (k as THREE.MeshToonMaterial).map?.dispose(); k.dispose() } }) }
 }

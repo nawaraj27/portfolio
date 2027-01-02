@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PerspectiveCamera, WebGLRenderer } from 'three'
 import { emit, on } from '../lib/bus'
 import { Arcade } from './games/Arcade'
+import { sound } from '../lib/sound'
 import type { Files } from './kit'
 import { World } from './World'
 
@@ -22,13 +23,14 @@ function Living({ host, files, small, still }: Props) {
   const grade = (l: number) => { level.current = l; world.quality(l); setDpr(Math.min(devicePixelRatio, DPR[l])); host.dataset.quality = String(l) }
   useEffect(() => { scene.fog = world.sky.fog; world.dir.size(size.width, size.height); world.px = size.height * gl.getPixelRatio(); world.dir.mark(); invalidate() }, [size, world])
   useEffect(() => { world.dir.still = still; if (!still) return; let raf = 0; const draw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { world.update(.05); host.dataset.place = world.here; invalidate() }) }; draw(); const t = setTimeout(draw, 300); addEventListener('scroll', draw, { passive: true }); return () => { clearTimeout(t); cancelAnimationFrame(raf); removeEventListener('scroll', draw) } }, [still, world])
+  useEffect(() => { const away = () => { if (document.hidden) { games.pause(true); sound.rest() } }; document.addEventListener('visibilitychange', away); return () => document.removeEventListener('visibilitychange', away) }, [games])
   useEffect(() => {
     grade(level.current); Object.assign(window, { realm: world, games }); const root = document.documentElement, tip = document.getElementById('tip')
     const at = (e: { clientX: number; clientY: number }) => [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2] as const, free = (t: EventTarget | null) => !(t as Element | null)?.closest?.(PAGE) && !games.now
     const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; const [x, y] = at(e), ok = free(e.target); Object.assign(world.pointer, { x, y, on: ok }); const h = ok && !still ? world.pick(x, y, innerWidth, innerHeight) : null; root.toggleAttribute('data-hot', !!h); if (tip) { tip.dataset.on = String(!!h?.hint); if (h?.hint) { tip.textContent = h.hint; tip.style.transform = `translate(${e.clientX + 16}px, ${e.clientY + 18}px)` } } }
     const tap = (e: MouseEvent) => { if (!free(e.target) || still || getSelection()?.toString()) return; const [x, y] = at(e), h = world.pick(x, y, innerWidth, innerHeight); if (h) { h.f(); return } const g = world.ground(x, y); if (g) { world.push(g.x, g.z, 1, 1); world.fauna.startle(g.x, g.z, 4) } }
     const leave = () => { world.pointer.on = false }; addEventListener('pointermove', move, { passive: true }); addEventListener('click', tap); root.addEventListener('pointerleave', leave)
-    const off = [on('play', ({ id }) => games.open(id)), on('begin', () => games.play()), on('again', () => games.again()), on('leave', () => games.close()), on('open', ({ skip }) => { if (skip) world.dir.skip(); else world.dir.open() })]; const fit = new ResizeObserver(() => world.dir.mark()); fit.observe(document.getElementById('page')!)
+    const off = [on('play', ({ id }) => games.open(id)), on('begin', () => games.play()), on('again', () => games.again()), on('level', ({ level }) => games.grade(level)), on('pause', () => games.pause()), on('hint', () => games.now?.hint()), on('leave', () => games.close()), on('open', ({ skip }) => { if (skip) world.dir.skip(); else world.dir.open() })]; const fit = new ResizeObserver(() => world.dir.mark()); fit.observe(document.getElementById('page')!)
     return () => { removeEventListener('pointermove', move); removeEventListener('click', tap); root.removeEventListener('pointerleave', leave); off.forEach((f) => f()); fit.disconnect(); games.close() }
   }, [world, still])
   useEffect(() => () => world.dispose(), [world])

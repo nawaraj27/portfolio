@@ -1,4 +1,4 @@
-export type GameState = { phase: 'off' | 'menu' | 'ready' | 'play' | 'over'; id?: string; score: number; left?: number; note?: string; said?: number; tries?: string; best?: number; record?: boolean }
+export type GameState = { phase: 'off' | 'menu' | 'ready' | 'play' | 'pause' | 'over'; id?: string; /** 0 easy, 1 medium, 2 hard. */ level?: number; /** 3 gold, 2 silver, 1 bronze, 0 not won. */ medal?: number; /** Hints that are left, where a game has them. */ hints?: number; score: number; left?: number; note?: string; said?: number; tries?: string; best?: number; record?: boolean }
 /** Tiny typed event bus: the page announces what visitors do, the character decides how to react. */
 export type Events = {
   hello: undefined
@@ -19,6 +19,10 @@ export type Events = {
   realm: undefined
   /** Start a game, or show the list of games. */
   play: { id?: string }
+  level: { level: number }
+  /** Stops and continues a running game. */
+  pause: undefined
+  hint: undefined
   begin: undefined
   again: undefined
   leave: undefined
