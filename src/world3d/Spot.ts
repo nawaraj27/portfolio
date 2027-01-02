@@ -45,7 +45,7 @@ export abstract class Spot {
   /** Runs in every step. Returns a way to stop. */
   every(f: (dt: number, t: number) => void) { this.ticks.push(f); return () => { this.ticks = this.ticks.filter((x) => x !== f) } }
   person(who: Who, x: number, z: number, a: number, mind?: (p: Someone) => Story) { const p = new Someone(who, this.w.files.people, CREW[who]); p.place(x, z, a); this.root.add(p.root); this.people.push(p); if (mind) p.live(this.st, () => mind(p)); let n = 0; this.hot.push({ at: () => this.out(p.x, p.y + .85 * p.size, p.z), r: .5, f: () => this.greet(p, n++) }); return p }
-  leave(p: Someone) { this.people = this.people.filter((q) => q !== p); p.root.removeFromParent() }
+  leave(p: Someone) { this.people = this.people.filter((q) => q !== p); p.root.removeFromParent(); p.root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) m.skeleton.dispose() }) }
   // ---- the bigger events of a place, one at a time, in a changing order
   shows: Record<string, () => Story> = {}; show = ''; done: string[] = []; wish = ''; private last = '';
   *perform(first = 1.5, gap: [number, number] = [2.5, 6]): Story { let wait = first; for (;;) { const end = this.t + wait; yield () => this.t >= end || !!this.wish || this.playing; if (this.playing) { yield .5; continue } const names = Object.keys(this.shows), next = this.wish && this.shows[this.wish] ? this.wish : pick(names.length > 1 ? names.filter((n) => n !== this.last) : names); this.wish = ''; this.show = this.last = next; let over = false; const stop = this.st.start((function* (s: Story): Story { yield s; over = true })(this.shows[next]())); try { yield () => over || this.playing } finally { stop(); this.show = '' } if (!over) continue; this.done.push(next); wait = rand(...gap) } }

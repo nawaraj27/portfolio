@@ -11,6 +11,8 @@ import type { Story } from '../story'
 import type { World } from '../World'
 
 export const PARTY = ['#E8764A', '#F4B477', '#F2D06B', '#7FA05A', '#4F8CA8', '#FBF3E2']
+/** Gives the memory of things that only a game used back to the graphics card. What is shared with the valley is simply sent there again when it is next drawn. */
+const free = (o: THREE.Object3D) => o.traverse((q) => { const m = q as THREE.Mesh; if (!m.geometry) return; m.geometry.dispose(); for (const k of [m.material].flat() as THREE.MeshBasicMaterial[]) if ((k?.map as THREE.CanvasTexture | null)?.isCanvasTexture) k.map!.dispose() })
 /** One game. It borrows a place and its people, and puts everything back when it ends. */
 export abstract class Game {
   id = ''; /** 0 easy, 1 medium, 2 hard. It is set before the scene is built. */ level = 1; score = 0; left = Infinity; tries = ''; over = false; t = 0; /** Only the scene is set; time does not run yet. */ waiting = true; /** Hints that are left; undefined where a game has none. */ hints: number | undefined
@@ -50,7 +52,7 @@ export abstract class Game {
   /** How somebody takes the result. */
   react(...who: Someone[]) { const m = this.medal(); for (const p of who) { p.reach = null; p.grip = {}; p.tilt.x = p.tilt.y = p.tilt.z = 0; p.feel('browUp', 0); p.feel('joy', m ? 1 : 0); p.look = m ? this.w.camera.position : null; if (m === 3) p.play('dance', { fade: .25 }); else if (m) p.play(p.clip === 'hooray' ? 'clap' : 'hooray', { loop: false, fade: .2 }); else p.play('sad', { fade: .35 }) } }
   // ---- borrowing, and giving back
-  keep<T extends THREE.Object3D>(o: T, x = 0, y = 0, z = 0, turn?: number) { this.spot.add(o, x, y, z, turn); this.undo.push(() => o.removeFromParent()); return o }
+  keep<T extends THREE.Object3D>(o: T, x = 0, y = 0, z = 0, turn?: number) { this.spot.add(o, x, y, z, turn); this.undo.push(() => { o.removeFromParent(); free(o) }); return o }
   later(f: () => void) { this.undo.push(f) }
   run(s: Story) { const stop = this.spot.st.start(s); this.undo.push(stop); return stop }
   /** Somebody from the place, or a guest who leaves afterwards. Their own routine rests meanwhile. */
