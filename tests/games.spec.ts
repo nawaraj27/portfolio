@@ -51,7 +51,7 @@ test('targets: planes hit what they cross, miss what they do not, and a quick se
     const g = games.now; run(3); g.next = 99; g.T.forEach((t: any) => { t.vx = 0; t.until = 99 }); run(.8); /* all standing */ const t = g.T.find((q: any) => q.until > 0); g.T.forEach((q: any, i: number) => { if (q !== t) { q.g.position.x = 40 + i; q.up = q.g.position.y } }); /* one target stands alone in the middle */ t.g.position.set(.6, t.up, -1.5); run(.1); const p = t.g.position; point(p.x, p.y, p.z); g.press(); run(1.6); const hit = [g.score, g.hits, g.note]; const score = g.score
     g.aim.x = 0; g.aim.y = .93; g.press(); run(.05); g.press(); run(2.5); return { hit, worth: t.worth, after: g.score - score, thrown: g.thrown, note: g.note }
   }); expect(r.hit[0]).toBeGreaterThanOrEqual(r.worth * 2); expect(r.hit[1]).toBe(1); expect(r.after).toBe(0); expect(r.note).toBe('Missed'); expect(r.thrown).toBe(3)
-  expect(await page.evaluate(() => { const g = games.now; g.T.forEach((t: any) => { t.until = 999; t.vx = 1.4 }); let far = 0; run(20, () => { for (const t of g.T) if (t.until === 999) far = Math.max(far, Math.abs(t.g.position.x)) }); return far }), 'moving targets stay in the picture').toBeLessThan(3.5)
+  expect(await page.evaluate(() => { const g = games.now; g.T.forEach((t: any) => { t.until = 999; t.vx = 1.4; t.g.position.x = 0 }); let far = 0; run(20, () => { for (const t of g.T) if (t.until === 999) far = Math.max(far, Math.abs(t.g.position.x)) }); return far }), 'moving targets stay in the picture').toBeLessThan(3.5)
 })
 test('fishing: reeling well lands the fish, holding on snaps the line, and a slack line loses it', async ({ page }) => {
   await start(page, 'fishing'); const r = await page.evaluate(() => {

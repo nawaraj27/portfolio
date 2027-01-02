@@ -50,7 +50,7 @@ export class Someone {
   place(x: number, z: number, angle = 0, y = 0) { this.y = y; this.root.position.set(x, y, z); this.heading = this.turnTo = angle; this.root.rotation.y = angle; this.trip = null; this.go2 = 1; this.bones2.lost(); return this }
   /** Starts a clip, blending from the current one. Returns its length in seconds. */
   play(name: string, { loop = true, fade = .18, speed = 1, from = 0 }: Play = {}) {
-    const m = this.moves.get(name); if (!m) throw new Error(`No move ${name}`); this.speed = speed; this.clip = name
+    const m = this.moves.get(name); if (!m) throw new Error(`No move ${name}`); if (/^(lie|sit|pushups)$/.test(name) || /^(lie|sit|pushups)$/.test(this.clip)) fade = Math.max(fade, .45) /* down to the ground and up again takes its time */; this.speed = speed; this.clip = name
     if (this.now === m && loop && this.loop) return m.length / speed
     this.flush(); if (this.now?.step) { const d = this.bones2.forward(this.now) * this.size; this.root.position.x += Math.sin(this.heading) * d; this.root.position.z += Math.cos(this.heading) * d } this.now = m; this.loop = loop; this.length = m.length; this.time = from * m.length; this.bones2.change(m, this.time, loop, speed, fade); return (m.length * (1 - from)) / speed
   }
