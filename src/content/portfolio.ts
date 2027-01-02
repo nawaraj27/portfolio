@@ -6,7 +6,7 @@ export const person = {
 }
 
 export const about = [
-  'I am a full-stack developer working with Python, Django, FastAPI, Go and modern frontend technologies. I build web applications, AI-powered tools, APIs, payment integrations and production deployments.',
+  'I am Nawaraj Gautam, a full-stack web and software developer from Nepal, working with Python, Django, FastAPI, Go and modern frontend technologies. I build web applications, AI-powered tools, APIs, payment integrations and production deployments.',
   'I have experience developing live business websites and AI projects involving CV analysis, job matching and invoice extraction.',
 ]
 
