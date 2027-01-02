@@ -73,7 +73,7 @@ test('treasure: flags tell the truth, the same place costs no second hole, and b
 })
 test('orbs: good lights score, dark ones cost, the wizard gathers speed and stays in the circle', async ({ page }) => {
   await start(page, 'orbs'); const r = await page.evaluate(() => {
-    const g = games.now, over = (worth: number) => { g.next = 99; run(6, () => g.L.length ? undefined : false); g.next = 0; run(.02); const l = g.L[0]; g.next = 99; l.worth = worth; l.sway = 0; l.m.position.set(g.man.x, 1.9, g.man.z); const was = g.score; run(.5); return [g.score - was, g.note] }
+    const g = games.now; g.rain.at = 999; const over = (worth: number) => { g.next = 99; run(6, () => g.L.length ? undefined : false); g.next = 0; run(.02); const l = g.L[0]; g.next = 99; l.worth = worth; l.sway = 0; l.m.position.set(g.man.x, 1.9, g.man.z); const was = g.score; run(.5); return [g.score - was, g.note] }
     const good = over(5), dark = over(-3); g.score = 1; const low = over(-3), floor = g.score; g.keys.add('ArrowRight'); const x0 = g.man.x; run(1 / 30); const first = g.man.x - x0; run(3); const edge = g.man.x; g.keys.clear(); run(1); return { good, dark, low, floor, first, edge, clip: g.man.clip }
   }); expect(r.good[0]).toBe(5); expect(r.dark[0]).toBe(-3); expect(r.floor).toBe(0); expect(r.first).toBeLessThan(.1); expect(r.edge).toBeGreaterThan(2.7); expect(r.edge).toBeLessThan(2.9); expect(r.clip).not.toBe('run')
 })
@@ -93,6 +93,51 @@ test('hidden: a find scores, a wrong press costs two seconds, and a finger looks
     const x0 = g.frame.x; g.aim.x = .6; g.aim.y = 0; g.down = true; g.press(); for (let i = 0; i < 40; i++) { g.aim.x -= .03; run(1 / 60) } g.release(); g.down = false; run(1); return { cost, score, note, look: g.frame.x - x0, dragCost: left - g.left }
   }, phone); expect(r.cost).toBeGreaterThan(1.9); expect(r.cost).toBeLessThan(2.3); expect(r.score).toBe(10); expect(r.note).toContain('Found a cactus'); if (phone) { expect(r.look).toBeGreaterThan(1); expect(r.dragCost, 'no penalty for looking').toBeLessThan(1.9) }
   await page.evaluate(() => { games.now.left = .1; run(1) }); expect(await page.evaluate(() => games.now.note)).toBe('1 of 8 found'); await over(page)
+})
+
+// ---- what the study of other games brought
+test('hoops: every fifth ball is golden and counts double', async ({ page }) => {
+  await start(page, 'hoops'); const r = await page.evaluate(() => { const g = games.now, got: [boolean, number, string][] = []; g.left = 500; for (let i = 0; i < 6; i++) { run(12, () => g.busy ? undefined : false); g.at = 0; g.ready(); const was = g.score, gold = g.gold; g.down = true; g.press(); run(3, () => g.v >= g.zone - .01 ? false : undefined); g.release(); g.down = false; run(6, () => g.air ? undefined : false); got.push([gold, g.score - was, g.note]) } return got })
+  expect(r.map((q) => q[0])).toEqual([false, false, false, false, true, false]); expect(r[4][1], JSON.stringify(r)).toBeGreaterThanOrEqual(4); expect(r[5][1]).toBeLessThan(4)
+})
+test('targets: three stand up at once, and hitting all of them gives ten more; two do not', async ({ page }) => {
+  await start(page, 'target'); const r = await page.evaluate(() => { const g = games.now, round = (n: number) => { g.T.forEach((t: any) => { t.until = 0; t.to = -1.6 }); g.next = 99; run(3, () => g.T.length ? undefined : false); g.row.at = 0; run(1); const T = g.T.filter((t: any) => t.row === g.row.n); let plain = 0; const was = g.score, say: string[] = [], s0 = g.streak; for (const t of T.slice(0, n)) { run(4, () => g.busy ? undefined : false); point(t.g.position.x, t.g.position.y, t.g.position.z); g.press(); run(1, () => t.until ? undefined : false); plain += t.worth * 2; say.push(g.note) } return [T.length, g.score - was - plain - (Math.floor((s0 + n) / 5) - Math.floor(s0 / 5)) * 5, say.join()] }; return [round(3), round(2)] })
+  expect(r[0][0]).toBe(3); expect(r[0][1], JSON.stringify(r)).toBe(10); expect(r[0][2]).toContain('The whole row!'); expect(r[1][1], JSON.stringify(r)).toBe(0)
+})
+test('fishing: the golden fish is heavier than any other bite of its kind, and the next one is plain again', async ({ page }) => {
+  await start(page, 'fishing'); const r = await page.evaluate(() => { const one = (gold: boolean) => { const g = games.now; g.left = 500; run(20, () => g.state === 'ready' ? false : undefined); const was = g.score; g.aim.x = 0; g.aim.y = -.1; g.press(); run(20, () => g.state === 'wait' ? false : undefined); g.kind = gold ? 'gold' : 'quick'; g.tint(); run(20, () => g.state === 'bite' ? false : undefined); g.press(); let told = ''; run(60, () => { if (/kg/.test(g.note)) told ||= g.note; g.down = !g.bar || g.bar.v < .6; return g.state === 'busy' || g.landing ? false : undefined }); g.down = false; run(2); return [+(g.score - was).toFixed(1), told, '#' + g.F.children[0].material.color.getHexString()] }; return [one(true), one(false)] })
+  expect(r[0][0], JSON.stringify(r)).toBeGreaterThanOrEqual(1.7); expect(r[0][1]).toContain('golden'); expect(r[0][2]).toBe('#ffc02e'); expect(r[1][2]).toBe('#e58a3c'); expect(r[1][1]).toMatch(/quick|strong/)
+})
+test('run: full rows one after another are worth 5, 10 and 15, and a coin left behind starts again', async ({ page }) => {
+  await start(page, 'run'); const r = await page.evaluate(() => { const g = games.now, out: number[] = []; const row = (miss: boolean) => { g.O.forEach((o: any) => o.m.removeFromParent()); g.O = []; g.coins.forEach((c: any) => c.m.removeFromParent()); g.coins = []; g.made = g.s + 1000; const was = g.bonus; for (let i = 0; i < 5; i++) g.coins.push({ m: g.man.root.clone(), s: g.s + 3 + i, lane: miss && i === 2 ? 1 : 0, y: .75, row: out.length + 9000 }); run(3); out.push(g.bonus - was) }; for (const m of [false, false, false, false, true, false]) row(m); return { out, score: g.score, sum: Math.floor(g.s - 4) + g.gems * 5 + g.bonus } })
+  expect(r.out).toEqual([5, 10, 15, 15, 0, 5]); expect(r.score).toBe(r.sum)
+})
+test('treasure: after cold holes the flag points at the nearest chest, but never on hard', async ({ page }) => {
+  for (const [level, want] of [[0, 2], [1, 3], [2, 0]]) {
+    await start(page, 'treasure'); const r = await page.evaluate((l) => { games.level = l; games.open('treasure'); for (let k = 0; k < 30; k++) realm.update(.1); games.play(); const g = games.now; g.C.forEach((c: any, i: number) => { c.x = 3.6; c.z = 2.6 - i * .1 }); for (let i = 0; i < 4; i++) { run(12, () => g.busy ? undefined : false); point(-4.5 + i * .8, 0, -.6); run(.05); g.press(); run(12, () => g.busy ? undefined : false); if (/wind/.test(g.note)) { const f = g.spot.root.children.filter((o: any) => o.children.length === 2 && Math.abs(o.position.x - g.dug[i].x) < .01 && Math.abs(o.position.z - g.dug[i].z) < .01).pop(), c = g.C.slice().sort((p: any, q: any) => Math.hypot(p.x - g.dug[i].x, p.z - g.dug[i].z) - Math.hypot(q.x - g.dug[i].x, q.z - g.dug[i].z))[0]; return [i + 1, Math.abs(Math.cos(f.rotation.y) * (c.z - g.dug[i].z) + Math.sin(f.rotation.y) * (c.x - g.dug[i].x)), Math.cos(f.rotation.y) * (c.x - g.dug[i].x) > 0] } } return [0, 0, true] }, level)
+    expect(r[0], `level ${level}`).toBe(want); expect(r[1]).toBeLessThan(.01); expect(r[2]).toBe(true)
+  }
+  await page.evaluate(() => { games.level = 1 })
+})
+test('orbs: a shower is five lights that a runner can catch, and the whole of it gives five more', async ({ page }) => {
+  await start(page, 'orbs'); const r = await page.evaluate(() => { const g = games.now; g.next = 99; g.rain.at = 0; run(.1); g.next = 99; const was = g.score; let most = 0, all = ''; run(9, () => { most = Math.max(most, g.L.length); const l = g.L.slice().sort((a: any, b: any) => a.m.position.y - b.m.position.y)[0]; if (l) point(l.m.position.x, 0, l.m.position.z); g.rain.at = 999; g.next = 99; if (/whole/.test(g.note)) all = g.note }); return { got: g.score - was, lost: g.lost, all, most } })
+  expect(r.got, JSON.stringify(r)).toBe(10); expect(r.lost).toBe(0); expect(r.all).toBe('The whole shower! +6')
+})
+test('race: braking leaves tyre marks on the road, driving straight does not', async ({ page }) => {
+  await start(page, 'race'); const r = await page.evaluate(() => { const g = games.now; g.cars.slice(1).forEach((c: any) => { c.s = 900; c.done = 1 }); run(6); const before = g.skids.n; g.keys.add('ArrowDown'); run(1); g.keys.clear(); return [before, g.skids.n, g.skids.mesh.count] }); expect(r[0]).toBe(0); expect(r[1]).toBeGreaterThan(10); expect(r[2]).toBe(r[1])
+})
+test('penalty: the goalkeeper comes off his line to make the goal smaller, and goes back to it', async ({ page }) => {
+  await start(page, 'penalty'); const r = await page.evaluate(() => { const g = games.now, k = g.keeper, home = k.man.z; let far = 0, air = 0; point(1.6, 1, -4.2); run(.05); g.down = true; g.press(); run(.6); g.release(); g.down = false; run(20, () => { if (k.state === 'set') far = Math.max(far, k.man.z - home); if (g.streak.mesh.visible) air++; return g.busy ? undefined : false }); return { far, air, back: Math.abs(k.man.z - home), left: g.streak.mesh.visible } })
+  expect(r.far).toBeGreaterThan(.05); expect(r.far).toBeLessThan(.12); expect(r.back).toBeLessThan(.06); expect(r.air, 'a fast ball draws a streak').toBeGreaterThan(5); expect(r.left).toBe(false)
+})
+test('hidden: the pictures show what is missing, and a find is ticked off @phone', async ({ page }) => {
+  await start(page, 'hidden'); const pics = page.locator('.finds li'); await page.evaluate(() => run(.1)); await expect(pics).toHaveCount(8); await expect(pics.locator('img')).toHaveCount(8)
+  const drawn = await pics.locator('img').evaluateAll((l) => Promise.all(l.map(async (e) => { const i = e as HTMLImageElement; await i.decode(); const c = document.createElement('canvas'), x = c.getContext('2d')!; c.width = c.height = 96; x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, 96, 96).data; let n = 0; for (let k = 3; k < d.length; k += 4) if (d[k] > 200) n++; return n / 9216 }))); for (const v of drawn) { expect(v, drawn.join()).toBeGreaterThan(.08); expect(v).toBeLessThan(.95) }
+  await page.evaluate(() => { const g = games.now, t = g.things[0].o; g.things.forEach((q: any, i: number) => { if (i) q.o.position.set(20 + i, 0, -3) }); t.position.set(.4, 0, 1); run(.3); g.touch = false; point(.4, .2, 1); g.press(); run(.2) }); await expect(page.locator('.finds li[data-found]')).toHaveCount(1); await expect(page.getByAltText('a cactus, found')).toBeVisible()
+})
+test('a phone that can, lets the hits be felt, unless the sound is off @phone', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).felt = 0; Object.defineProperty(navigator, 'vibrate', { value: () => { (window as any).felt++; return true }, configurable: true }) }); await start(page, 'tower')
+  const r = await page.evaluate(() => { const g = games.now, w = window as any; g.touch = false; g.sfx('thud'); const mouse = w.felt; g.touch = true; g.sfx('thud'); const finger = w.felt; games.sound.set(false); g.sfx('thud'); const quiet = w.felt; games.sound.set(true); return [mouse, finger, quiet] }); expect(r).toEqual([0, 1, 1])
 })
 
 /** What a first touch must change, per game. */

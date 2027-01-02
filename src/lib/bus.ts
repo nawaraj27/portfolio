@@ -1,4 +1,4 @@
-export type GameState = { phase: 'off' | 'menu' | 'ready' | 'play' | 'pause' | 'over'; id?: string; /** 0 easy, 1 medium, 2 hard. */ level?: number; /** 3 gold, 2 silver, 1 bronze, 0 not won. */ medal?: number; /** Hints that are left, where a game has them. */ hints?: number; score: number; left?: number; note?: string; said?: number; tries?: string; best?: number; record?: boolean }
+export type GameState = { phase: 'off' | 'menu' | 'ready' | 'play' | 'pause' | 'over'; id?: string; /** 0 easy, 1 medium, 2 hard. */ level?: number; /** 3 gold, 2 silver, 1 bronze, 0 not won. */ medal?: number; /** Hints that are left, where a game has them. */ hints?: number; /** Small pictures of the things that are looked for. */ pics?: { name: string; src: string; found: boolean }[]; score: number; left?: number; note?: string; said?: number; tries?: string; best?: number; record?: boolean }
 /** Tiny typed event bus: the page announces what visitors do, the character decides how to react. */
 export type Events = {
   hello: undefined

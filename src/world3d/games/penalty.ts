@@ -8,6 +8,7 @@ import { ease, pick, rand, type Story } from '../story'
 import type { World } from '../World'
 import { Game } from './Game'
 import { Keeper } from './keeper'
+import { Streak } from './marks'
 
 const DT = 1 / 60, MARK = V(0, .13, 1.2)
 const BACK = 8 // a little backspin carries every shot
@@ -17,12 +18,12 @@ const fly = (p: THREE.Vector3, q: THREE.Vector3, w: { x: number; y: number }) =>
 function plan(from: THREE.Vector3, to: THREE.Vector3, T: number, spin: number) { const v = lob(from, to, T); for (let n = 0; n < 5; n++) { const p = from.clone(), q = v.clone(), w = { x: BACK, y: spin }; for (let t = 0; t < T - 1e-6; t += DT) fly(p, q, w); v.add(to.clone().sub(p).divideScalar(T)) } return v }
 
 export class Penalty extends Game {
-  frame = { place: 'pitch' as const, x: 0, y: .8, z: -1.9, turn: 0, up: .34, w: 6.6, h: 5 }; cross = true; private kicks = 0; private scored = 0; private busy = false; private s: Pitch; private man!: Someone; private keeper!: Keeper; private ring = new THREE.Group(); private hoop = V(); private arrow!: THREE.Mesh; private bend = 0; private power = 0
+  frame = { place: 'pitch' as const, x: 0, y: .8, z: -1.9, turn: 0, up: .34, w: 6.6, h: 5 }; cross = true; private kicks = 0; private scored = 0; private busy = false; private s: Pitch; private man!: Someone; private keeper!: Keeper; private ring = new THREE.Group(); private hoop = V(); private arrow!: THREE.Mesh; private bend = 0; private power = 0; private streak = new Streak()
   constructor(w: World) { super(w, 'pitch'); this.s = this.spot as Pitch }
   setup() {
     const s = this.s, B = s.ball; this.man = this.cast('bikash', -.25, 2.5, Math.PI); this.keeper = new Keeper(s, this.cast('courier', 0, Pitch.GOAL.z + .35, 0), B, Pitch.GOAL.z + .35, .5, this.level); this.keeper.ready(); B.rest(0, 1.2); this.later(() => { this.keeper.man.root.rotation.z = 0; this.keeper.man.reach = null })
     const bump = B.onPerson; B.onPerson = null; this.later(() => { B.onPerson = bump }) // in the game the goalkeeper has real hands instead
-    const t = solid(new THREE.TorusGeometry(.36 * this.wide, .05, 12, 36), '#F0B93A'); this.ring.add(t); this.hear(B, (o, v) => s.frame.includes(o) ? (v > 1.2 ? 'post' : null) : o.position.z < Pitch.GOAL.z - .3 ? 'net' : v > 1 ? 'bounce' : null); this.man.look = () => this.eyes(); this.later(() => { this.man.look = null }); this.keep(this.ring); this.place3(); this.aim.y = .1; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(44 * 3), 3)); this.arrow = this.keep(new THREE.Mesh(g, glow(null, '#FFF3D6', { transparent: true, opacity: .75, side: THREE.DoubleSide, depthTest: false }))); g.setIndex(Array.from({ length: 21 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]).flat()); this.arrow.frustumCulled = false; this.arrow.renderOrder = 5; this.tries = '6 kicks left'; this.later(() => { B.onTree = null; B.rest(0, 1.4) })
+    const t = solid(new THREE.TorusGeometry(.36 * this.wide, .05, 12, 36), '#F0B93A'); this.ring.add(t); this.hear(B, (o, v) => s.frame.includes(o) ? (v > 1.2 ? 'post' : null) : o.position.z < Pitch.GOAL.z - .3 ? 'net' : v > 1 ? 'bounce' : null); this.man.look = () => this.eyes(); this.later(() => { this.man.look = null }); this.keep(this.ring); this.place3(); this.aim.y = .1; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(44 * 3), 3)); this.arrow = this.keep(new THREE.Mesh(g, glow(null, '#FFF3D6', { transparent: true, opacity: .75, side: THREE.DoubleSide, depthTest: false }))); g.setIndex(Array.from({ length: 21 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]).flat()); this.arrow.frustumCulled = false; this.arrow.renderOrder = 5; this.keep(this.streak.mesh); this.tries = '6 kicks left'; this.later(() => { B.onTree = null; B.rest(0, 1.4) })
   }
   /** The golden ring, wider on easy and tighter on hard. */
   private get wide() { return this.by(1.25, 1, .85) }
@@ -38,7 +39,7 @@ export class Penalty extends Game {
   step(dt: number) {
     if (this.down && !this.busy && this.power) this.power = Math.min(1, this.power + dt * .85); else if (!this.down) this.power = 0
     this.bar = this.busy || this.over ? null : { v: this.power, a: .5, b: .84, bad: this.power > .86 }
-    if (!this.down) this.from = { ...this.aim }; this.bend = this.down ? THREE.MathUtils.clamp((this.aim.x - this.from.x) * 5, -1, 1) : 0; this.ring.rotation.y = Math.sin(this.spot.t * 1.6) * .35; this.keeper.step(dt); this.arrow.visible = !this.busy && !this.over && !this.waiting; if (!this.arrow.visible) return
+    if (!this.down) this.from = { ...this.aim }; this.bend = this.down ? THREE.MathUtils.clamp((this.aim.x - this.from.x) * 5, -1, 1) : 0; this.ring.rotation.y = Math.sin(this.spot.t * 1.6) * .35; this.keeper.step(dt); const B = this.s.ball; this.streak.step(B.mesh.position, this.spot.in(this.w.camera.position.clone()), B.held || !this.busy ? 0 : THREE.MathUtils.clamp((B.speed - 6) / 5, 0, 1)); this.arrow.visible = !this.busy && !this.over && !this.waiting; if (!this.arrow.visible) return
     // the line shows the real flight
     const T = this.flight(this.power || .5, this.bend), b = this.target(), spin = -this.bend * 48, v = plan(MARK, b, T, spin), q = MARK.clone(), p = this.arrow.geometry.attributes.position, N = Math.round(T / DT); const w = { x: BACK, y: spin }; let n = 0; const far = this.by(1, 1, .55); /* on hard only the first part of the way is shown */ for (let i = 0; i < 22; i++) { for (const to = i / 21 * N * far; n < to; n++) fly(q, v, w); const k = i / 21, r = (.05 - k * .025) * (i % 2 ? 1 : .8); p.setXYZ(i * 2, q.x - r, q.y, q.z); p.setXYZ(i * 2 + 1, q.x + r, q.y, q.z) } p.needsUpdate = true
   }

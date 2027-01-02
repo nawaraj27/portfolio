@@ -15,7 +15,7 @@ export const PARTY = ['#E8764A', '#F4B477', '#F2D06B', '#7FA05A', '#4F8CA8', '#F
 const free = (o: THREE.Object3D) => o.traverse((q) => { const m = q as THREE.Mesh; if (!m.geometry) return; m.geometry.dispose(); for (const k of [m.material].flat() as THREE.MeshBasicMaterial[]) if ((k?.map as THREE.CanvasTexture | null)?.isCanvasTexture) k.map!.dispose() })
 /** One game. It borrows a place and its people, and puts everything back when it ends. */
 export abstract class Game {
-  id = ''; /** 0 easy, 1 medium, 2 hard. It is set before the scene is built. */ level = 1; score = 0; left = Infinity; tries = ''; over = false; t = 0; /** Only the scene is set; time does not run yet. */ waiting = true; /** Hints that are left; undefined where a game has none. */ hints: number | undefined
+  id = ''; /** 0 easy, 1 medium, 2 hard. It is set before the scene is built. */ level = 1; score = 0; left = Infinity; tries = ''; over = false; t = 0; /** Only the scene is set; time does not run yet. */ waiting = true; /** Hints that are left; undefined where a game has none. */ hints: number | undefined; /** Small pictures of what is looked for. */ pics: { name: string; src: string; found: boolean }[] | undefined
   /** The marker on the screen (-1 to 1), moved by the pointer or the arrow keys. */
   aim = { x: 0, y: 0, moved: false }; from = { x: 0, y: 0 }; down = false; /** The last press came from a finger. */ touch = false; keys = new Set<string>(); cross = false; keySpeed = .8
   /** The strength meter: filled to v, with the good part from a to b. */
@@ -42,7 +42,7 @@ export abstract class Game {
   /** 3 gold, 2 silver, 1 bronze, 0 not won. */
   medal() { const m = this.info.medals?.[this.level]; return m ? m.filter((q) => this.score >= q).length : 0 }
   /** A sound that belongs to what has just happened, from where it happened. */
-  sfx(n: SoundName, o: { v?: number; k?: number; at?: { x: number; y?: number; z: number } } = {}) { let x = 0; if (o.at) x = this.spot.out(o.at.x, o.at.y ?? 0, o.at.z).project(this.w.camera).x; sound.play(n, { v: o.v, k: o.k, x }) }
+  sfx(n: SoundName, o: { v?: number; k?: number; at?: { x: number; y?: number; z: number } } = {}) { let x = 0; if (o.at) x = this.spot.out(o.at.x, o.at.y ?? 0, o.at.z).project(this.w.camera).x; sound.play(n, { v: o.v, k: o.k, x }); if (this.touch) sound.buzz(n) }
   /** A ball is heard where it hits something: `what` names the sound for the thing it met. */
   hear(ball: Ball, what: (other: C.Body, speed: number) => SoundName | null) { const f = (e: { body: C.Body; contact?: C.ContactEquation }) => { const v = Math.abs(e.contact?.getImpactVelocityAlongNormal() ?? 2); if (v < .5) return; const n = what(e.body, v); if (n) this.sfx(n, { v: Math.min(1, .2 + v / 7), at: ball.mesh.position }) }; ball.body.addEventListener('collide', f); this.undo.push(() => ball.body.removeEventListener('collide', f)) }
   /** Left, right and up, from a key or a swipe. */

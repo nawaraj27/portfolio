@@ -40,6 +40,8 @@ const SOUNDS = {
 export type SoundName = keyof typeof SOUNDS
 /** The shortest time between two of the same kind, in seconds, so that they never pile up. */
 const GAP: Partial<Record<SoundName, number>> = { step: .09, bounce: .07, rim: .09, board: .12, reel: .045, coin: .04, post: .2, cheer: .9, ooh: .9, bump: .3, thud: .08, tick: .5, splash: .2, crash: .25, net: .2, chip: .15 }
+/** A phone that can, also lets these be felt, in milliseconds. */
+const BUZZ: Partial<Record<SoundName, number | number[]>> = { kick: 18, save: 30, caught: 30, post: 25, board: 12, eye: 18, bite: [25, 40, 25], snap: [60, 30, 30], crash: [45, 30, 60], dark: [40, 30, 40], bump: 45, boost: 20, chest: [20, 40, 20, 40, 40], thud: 15, chip: 25, fall: [50, 40, 30], find: 18, wrong: [20, 50, 20], row: [15, 30, 15] }
 const KEY = 'nawaraj-sound', subs = new Set<() => void>(); let on = true; try { on = localStorage.getItem(KEY) !== 'off' } catch { /* the choice lasts for this visit */ }
 
 class Sound {
@@ -55,6 +57,8 @@ class Sound {
     if (!on) return; this.log.push(n); if (this.log.length > 2000) this.log.shift(); const c = this.c; if (!on || !c || !this.out || c.state !== 'running' || this.playing > 14) return; const t = c.currentTime; if (t - (this.last.get(n) ?? -9) < (GAP[n] ?? .05)) return; this.last.set(n, t); this.playing++; const g = c.createGain(), p = c.createStereoPanner?.(); if (p) { p.pan.value = Math.max(-1, Math.min(1, x)) * .6; g.connect(p).connect(this.out) } else g.connect(this.out)
     SOUNDS[n]({ c, out: g, t: t + .002, v, k: k * (1 + (Math.random() - .5) * .04) }); setTimeout(() => { this.playing--; g.disconnect(); p?.disconnect() }, 2300)
   }
+  /** Follows the sound switch: who wants quiet also wants stillness. Phones that cannot do it simply don't. */
+  buzz(n: SoundName) { const b = BUZZ[n]; if (on && b !== undefined) try { navigator.vibrate?.(b) } catch { /* not allowed here */ } }
   /** The sound of the engine follows the speed (0 to 1); `slip` is how much the tyres slide. */
   engine(speed: number, push = 0, slip = 0) {
     const c = this.c; if (!on || !c || !this.out || c.state !== 'running') return; if (!this.motor) { const a = c.createOscillator(), b = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), s = c.createBufferSource(), sf = c.createBiquadFilter(), skid = c.createGain(); a.type = 'sawtooth'; b.type = 'square'; f.type = 'lowpass'; f.Q.value = 2; g.gain.value = 0; a.connect(f); b.connect(f); f.connect(g).connect(this.out); s.buffer = noise(c); s.loop = true; sf.type = 'bandpass'; sf.frequency.value = 1500; sf.Q.value = 2.5; skid.gain.value = 0; s.connect(sf).connect(skid).connect(this.out); a.start(); b.start(); s.start(); this.motor = { a, b, f, g, skid, stop: () => { const t = c.currentTime; g.gain.setTargetAtTime(0, t, .06); skid.gain.setTargetAtTime(0, t, .04); for (const o of [a, b, s]) o.stop(t + .4); setTimeout(() => { g.disconnect(); skid.disconnect() }, 600) } } }
