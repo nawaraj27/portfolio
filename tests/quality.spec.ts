@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => { test.setTimeout(150_000); await page.setVi
 
 /** Sounds that one round of a robot must cause, and pairs where the first must come before the second. */
 const HEARD: Record<string, [must: string[], order: [string, string][]]> = {
-  penalty: [['whistle', 'kick'], [['whistle', 'kick']]], hoops: [['throw', 'swish', 'bounce', 'caught'], [['throw', 'swish']]], target: [['plane', 'eye', 'row'], [['plane', 'eye']]], fishing: [['cast', 'plop', 'bite', 'reel', 'splash'], [['cast', 'plop'], ['plop', 'bite'], ['bite', 'reel']]], run: [['step', 'jump', 'land', 'coin'], [['jump', 'land']]],
+  penalty: [['whistle', 'kick'], [['whistle', 'kick']]], hoops: [['throw', 'swish', 'bounce', 'caught'], [['throw', 'swish']]], target: [['plane', 'paper', 'row'], [['plane', 'paper']]], fishing: [['cast', 'plop', 'bite', 'reel', 'splash'], [['cast', 'plop'], ['plop', 'bite'], ['bite', 'reel']]], run: [['step', 'jump', 'land', 'coin'], [['jump', 'land']]],
   treasure: [['dig', 'near', 'chest', 'win'], [['dig', 'near'], ['dig', 'chest'], ['chest', 'win']]], orbs: [['light', 'gold', 'row'], []], race: [['count', 'go', 'boost', 'finish'], [['count', 'go'], ['go', 'finish']]], tower: [['rope', 'thud', 'light'], [['rope', 'thud']]], hidden: [['find', 'win'], [['find', 'win']]],
 }
 for (const { id } of LIST) test(`${id}: nobody's joints snap, feet stay above the ground, and every event is heard once it happens`, async ({ page }) => {

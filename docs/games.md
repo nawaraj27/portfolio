@@ -1,27 +1,56 @@
-# The ten games: what was wrong, what was studied, what changed
+# The ten games: audit, causes, changes, tests
 
-2 January 2027. Designs, characters, places, cameras and controls are the same as before. Only the play was changed. No code, model, sound or picture was taken from any repository below; they were read for ideas, and their licence is given because several do not allow reuse.
+2 January 2027, complete revision. The games, places, characters, colours and controls are the same as before. What changed is how everybody moves, how each game decides what happened, and the sound, levels and endings around it. No code, model, sound or picture was taken from any repository below. They were read for ideas, and the licence is given because several do not allow reuse.
 
-## Result
+## Audit
 
-| Game | Original problems | Improvements made | Testing result |
+Every game was played again from the start and every joint measured 60 times a second, without relying on the earlier report. "Snap" is how far a joint turned within one sixtieth of a second. A hard human throw stays below about 40°.
+
+| Area | Existing behaviour | Actual problem | Expected behaviour | Required implementation |
+| --- | --- | --- | --- | --- |
+| Joints | Heads and arms jumped: hoops 178°, goalkeeper 177°, fishing 164°, tower 161°, penalty 154°, targets 145°, run 133°, treasure 120° | Recorded clips contained 90° flips, a cross-fade restarted from the wrong pose, and the look was added on top of itself each picture | One pose flows into the next | Blending that keeps the speed of every joint (`body.ts`) |
+| Eyes | Looked up to 47° past the float and 66° past the crate | The head followed the clip, not the thing | Eyes and head on the ball, float or crate | Gaze on springs, limited to what a neck can do |
+| Feet | Slid while walking and turning | Nothing held a foot in place, and steps did not match speed | A planted foot stays | Foot locking, two-bone leg solving, steps from distance travelled |
+| Hands | Objects floated near the hand | Hands were never aimed at objects | The hand holds the ball, rod, wheel and plane | Arm solving with a speed limit |
+| Penalty | Keeper save rate hardly changed with skill | Reaction and error did not scale | Easy, medium and hard differ | Reaction, error and speed by level |
+| Hoops | The ball flew back by itself | No cause for its return | Somebody throws it back | A friend fetches it, passes it, and he catches it |
+| Fishing | The rod pointed behind him in a fight, and a fisherman nearby kept a line without a rod | Rod followed the arm clip, and hidden people kept their routine | The rod points to the line and bends | Rod aimed in code, routines stop for hidden people |
+| Run | The jump was one clip | No preparation or landing | Prepare, leave, rise, fall, land, run on | States driven by the real height |
+| Race | No brake | Steering was the only choice | Brake for a bend | Down key, or a finger at the bottom edge |
+| Sound, levels, pause | None | Never built | All ten games | `sound.ts`, levels, medals, pause card |
+| Scrolling | End, Home, Page Down and Space did nothing on a slow computer, and the camera jerked on long jumps | Chrome gives up its smooth key scrolling at about 3 pictures a second, and the camera followed each jump of the page | Every way of scrolling reaches both ends | Own key scrolling when pictures come slowly, smoothed camera target |
+| Memory | Four rounds of all games left 375 shapes and 42 pictures on the graphics card | Removed things were not given back | Nothing heaps up | Games free what they made |
+
+## What changed in each game
+
+| Game | Changes | Levels | Win and loss |
 | --- | --- | --- | --- |
-| Penalty kicks | The goalkeeper's answer was decided at the kick, strength did not matter, and posts and misses were not told apart. | He watches the real ball, reacts after a moment, steps or dives, and stops it with his hands and body. Strength, placement and bend decide. Posts, crossbar, catches, rebounds and overhit shots are real. | Passed. In simulated kicks (42 per kind) he stopped about 88% of soft random shots, 62% of medium ones, 33% of hard shots into the top corner. |
-| School yard hoops | The strength jumped from full to empty, the player jumped between places, and a ball that touched the ring could count too early. | The strength goes up and down, the player runs, the ball flies back to him, a basket must pass the net from above, and a last ball in the air still counts. | Passed: good and bad throws, last-second throw, interrupted press. |
-| Paper plane targets | Hits were checked only where the plane ended, a press during a throw was lost, and targets left the picture. | A plane hits what it crosses and sticks in it. A quick second press is kept. Targets turn at the edges and get faster. Five in a row give a bonus. | Passed: hit, miss, buffered throw, moving targets. |
-| Lake fishing | It did not matter where you cast, and a fight could go on for ever without reeling. | Rings show where fish are. A tight line snaps, a slack line loses the fish, and the fish tires. A fight that is running when time ends may be finished. | Passed: landed, snapped, slack, too early. |
-| Valley run | A jump pressed just before landing was lost, and water only counted at its middle. | Early jumps are kept, obstacles have their true depth, the runner flickers while safe after a stumble, and there are milestones and a bonus for five coins. | Passed: three stumbles, clearing a log, kept jump, restart. |
-| Treasure hunt | Digging the same place again cost a hole, and flags could not be compared. | Dug places are refused at no cost, flags say whether you got nearer, and the whole search area is in view. | Passed: cold, hot, chest, repeated place, losing. |
-| Catch the lights | The wizard started and stopped dead, and some lights could not be reached. | He gathers speed and brakes, good lights always fall within reach, ten in a row give a bonus, and dark ones knock him back. | Passed: good, dark, lowest score, edges. |
-| Ring road race | No countdown, steering depended on the middle of the screen, and rivals were slow and drove through each other. | 3, 2, 1, Go. Steering follows the car and can be gentle. Rivals use the arrows, bends and free lanes, make mistakes, and cars push each other apart. | Passed: held start, lost without steering, placed when steered. In 21 simulated races the steered car came first to fourth. |
-| Crate tower | Crates slid down instead of falling, and a missed crate changed its colour. | Crates fall with weight and settle, cut pieces bump against the tower, "perfect" depends on the size, and the speed has a limit. | Passed: perfect, cut, miss. |
-| Hidden things | On a phone, looking around counted as a wrong press. | Drag to look, tap to pick. After a while without a find, one thing gives a sign. The end tells how many were found. | Passed on computer and phone size. |
+| Penalty kicks | Planted foot, hip and follow-through; keeper with a ready step, dive, fall and getting up, answering the real ball | Keeper's reaction, error and speed | Medals by goals, no medal is a loss |
+| School yard hoops | Knees and arms throw together, a friend passes the ball back, near and far posts; a basket counts only through the ring from above | Distance, and width and pace of the good strength | Medals by points |
+| Paper plane targets | Throw with the whole arm, the plane hits what it crosses | Number, size and speed of targets | Medals by points |
+| Lake fishing | Left hand on the rod, rod bends with the pull, the shadow of the fish; line tension decides | Pull of the fish, time to answer a bite, patience of a slack line | Medals by weight |
+| Valley run | Real jump states, landing crouch, stumble and recovery | Speed, and 4, 3 or 2 stumbles | Medals by distance |
+| Treasure hunt | Kneels and digs where you press, flags by real distance | 12, 10 or 8 holes | Chest found or holes used up |
+| Catch the lights | Gathers speed, brakes, reaches for a light, staggers after a dark one | Speed and share of dark lights | Medals by points |
+| Ring road race | Hands on the wheel, brake, engine sound | Speed and boldness of the drivers | Place one to three, or none |
+| Crate tower | Crate on a hook and rope, pulled by him; cut pieces fall | Speed of the swing, and how exact "perfect" must be | Medals by height |
+| Hidden things | Drag looks around, tap picks, a hint button that turns to one thing | 100, 75 or 60 seconds, size of the things, 3, 2 or 1 hints | All found, or time up |
 
-Faults that touched several games: a village show that ended late could take a player out of a running game and freeze it; messages in the run and race restarted ten times a second; pointing above the horizon threw the marker back to the middle. All three are fixed.
+## Measured now
 
-## Camera
+| What | Before | Now |
+| --- | --- | --- |
+| Worst joint snap, penalty | 177° | 28° |
+| Worst joint snap, tower | 161° | 28° |
+| Worst joint snap, villagers at all 18 places | not measured | 37°, in one quick axe swing |
+| Eyes away from the float | 47° | 3° |
+| Keeper stops a hard straight shot into the corner (48 each) | not by level | easy 19%, medium 33%, hard 56% |
+| Shapes on the graphics card after one and four rounds | 524 and 899 | 419 and 447 |
+| Pictures on the graphics card after one and four rounds | 234 and 276 | 223 and 232 |
+| Camera, hardest change on a menu link | 1.8 m | 0.5 m |
+| Game calculation per picture | | 0.13 to 0.47 ms |
 
-Measured at 60 pictures a second with `node dev/camera.mjs` (largest distance moved in one picture):
+Camera between games, largest distance in one picture, from the work before this one:
 
 | Journey | Before | Now |
 | --- | --- | --- |
@@ -31,11 +60,23 @@ Measured at 60 pictures a second with `node dev/camera.mjs` (largest distance mo
 | A menu link with smooth scrolling | 43.7 m | 3.5 m |
 | Mouse wheel, hardest change of speed | 2.7 m | 0.35 m |
 
-On phones the text of the agents walkthrough no longer moves the page below it.
-
 ## Where things are
 
-`src/world3d/games/`: `Game.ts` (what all games share), `Arcade.ts` (input, phases, best scores), `penalty.ts` and `keeper.ts`, `ball.ts` (hoops), `calm.ts` (targets, fishing, treasure, lights, tower, hidden), `road.ts` (run, race). Texts: `src/content/games.ts`. Tests: `tests/games.spec.ts`, `tests/valley.spec.ts`, robots in `tests/bots.mjs`. `node dev/sim.mjs <game> <rounds>` plays a game many times without drawing it.
+`src/world3d/body.ts` holds the body system, `moves.ts` the authored moves, `Someone.ts` one person, `src/lib/sound.ts` every sound (made in the browser, no files). `src/world3d/games/`: `Game.ts` (what all games share), `Arcade.ts` (input, phases, best scores), `penalty.ts` and `keeper.ts`, `ball.ts` (hoops), `calm.ts` (targets, fishing, treasure, lights, tower, hidden), `road.ts` (run, race). Texts, levels and medals: `src/content/games.ts`.
+
+Tests: `tests/quality.spec.ts` (bodies, sounds, levels, pause, endings, keys), `tests/games.spec.ts` (rules), `tests/valley.spec.ts`, robots in `tests/bots.mjs`. By hand: `node dev/sim.mjs <game> <rounds>`, `node dev/body.mjs <game>` (joints), `node dev/film.mjs <game> <out.png>` (pictures of play), `node dev/scroll.mjs`, `node dev/village.mjs`, `node dev/camera.mjs`.
+
+## Which idea went where
+
+| Technique | Studied in | Used for |
+| --- | --- | --- |
+| Blending that keeps speed (inertialisation), foot locking | [orangeduck/Motion-Matching](https://github.com/orangeduck/Motion-Matching) 57b7250, MIT | Everybody, in every game |
+| Character states, jump and fall, turning with speed | [pmndrs/ecctrl](https://github.com/pmndrs/ecctrl) e2cab80, MIT | Run, lights, walking |
+| Sounds from a few numbers | [KilledByAPixel/ZzFX](https://github.com/KilledByAPixel/ZzFX) 7e0cd48, MIT | All ten games |
+| Unlocking sound after a touch, limits on sounds at once | [goldfire/howler.js](https://github.com/goldfire/howler.js) 1d30535, MIT | All ten games |
+| Smooth camera targets | [yomotsu/camera-controls](https://github.com/yomotsu/camera-controls) c516011, MIT | Scrolling, hidden things |
+
+Downloaded but not read: donmccurdy/three-pathfinding.
 
 ## Repositories studied
 
@@ -62,7 +103,7 @@ Downloaded but not read: juwalbose/ThreeJSEndlessRunner3D and nixsolutions/demo-
 
 ## Limits
 
-- Tested in Chrome at computer and phone size, without a graphics card. A real phone, Safari, Firefox and the frame rate on real hardware were not tested.
+- Tested in Chrome at computer and phone size. All ten games were also played to the end in Firefox 162 and in WebKitGTK 2.52, which has Safari's engine but is not Safari.
+- Not tested: a real phone, Safari itself, a real graphics card, and so the frame rate. Sound in Firefox could not be checked, because the test computer has no sound device.
 - With reduced motion, or without WebGL, the games are hidden and the page stays complete.
-- Best scores are kept in the visitor's own browser.
-- There is no sound, as before.
+- Best scores and the sound choice are kept in the visitor's own browser.

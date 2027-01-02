@@ -39,7 +39,9 @@ npm test
 | Where places are, and how the camera frames them | `src/world3d/map.ts` and `Director.ts` |
 | What happens in each place | `src/world3d/spots/` |
 | The games, and their texts | `src/world3d/games/` and `src/content/games.ts` (notes in `docs/games.md`) |
-| Who the people are, and how they move | `src/world3d/crew.ts` and `Someone.ts` |
+| Who the people are, and how they move | `src/world3d/crew.ts`, `Someone.ts`, `body.ts` and `moves.ts` |
+| Sounds | `src/lib/sound.ts` |
+| Levels and medals of the games | `src/content/games.ts` |
 | Land, trees, grass, water, sky, animals | `src/world3d/land.ts`, `sky.ts`, `fauna.ts` |
 | AI agents walkthrough (its text) | `agentNodes` and `agentDemos` in `src/content/portfolio.ts` |
 | Mountain layers and how they move | `src/components/world/Landscape.tsx` |
@@ -74,6 +76,8 @@ The build uses relative paths, so it works in a folder such as `/portfolio/` and
 ## Search engines
 
 The title and description are in `index.html`. The address, sharing picture, facts about the person, `robots.txt` and `sitemap.xml` are written by `scripts/prerender.mjs`. When the site gets its own domain, change the address in `src/content/site.json`. `node dev/og.mjs` renews the sharing picture.
+
+For Google Search Console, add the site as a URL prefix, choose the HTML tag, and put the code from that tag in `google` in `src/content/site.json`. After the next deploy, press Verify and submit `sitemap.xml`. While the site lives in the folder `/portfolio/`, search engines do not read its `robots.txt`, so submitting the sitemap there matters.
 
 ## Accessibility
 
