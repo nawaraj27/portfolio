@@ -17,7 +17,7 @@ const fly = (p: THREE.Vector3, q: THREE.Vector3, w: { x: number; y: number }) =>
 function plan(from: THREE.Vector3, to: THREE.Vector3, T: number, spin: number) { const v = lob(from, to, T); for (let n = 0; n < 5; n++) { const p = from.clone(), q = v.clone(), w = { x: BACK, y: spin }; for (let t = 0; t < T - 1e-6; t += DT) fly(p, q, w); v.add(to.clone().sub(p).divideScalar(T)) } return v }
 
 export class Penalty extends Game {
-  frame = { place: 'pitch' as const, x: 0, y: 1.0, z: -2.6, turn: 0, up: .29, w: 6.4, h: 4.6 }; cross = true; private kicks = 0; private scored = 0; private busy = false; private s: Pitch; private man!: Someone; private keeper!: Keeper; private ring = new THREE.Group(); private hoop = V(); private arrow!: THREE.Mesh; private bend = 0; private power = 0
+  frame = { place: 'pitch' as const, x: 0, y: .8, z: -1.9, turn: 0, up: .34, w: 6.6, h: 5 }; cross = true; private kicks = 0; private scored = 0; private busy = false; private s: Pitch; private man!: Someone; private keeper!: Keeper; private ring = new THREE.Group(); private hoop = V(); private arrow!: THREE.Mesh; private bend = 0; private power = 0
   constructor(w: World) { super(w, 'pitch'); this.s = this.spot as Pitch }
   setup() {
     const s = this.s, B = s.ball; this.man = this.cast('bikash', -.25, 2.5, Math.PI); this.keeper = new Keeper(s, this.cast('courier', 0, Pitch.GOAL.z + .35, 0), B, Pitch.GOAL.z + .35, .5, this.level); this.keeper.ready(); B.rest(0, 1.2); this.later(() => { this.keeper.man.root.rotation.z = 0; this.keeper.man.reach = null })
@@ -44,7 +44,7 @@ export class Penalty extends Game {
   }
   private *kick(to: THREE.Vector3, bend: number, power: number): Story {
     const s = this.s, B = s.ball, m = this.man, K = this.keeper, T = this.flight(power, bend), spin = -bend * 48, Z = Pitch.GOAL.z, goal0 = s.goals, wild = Math.max(0, power - .86) / .14; this.note = ''; let touch = '', frame = '', crossed: THREE.Vector3 | null = null, before = V()
-    K.skill = Math.min(.97, this.by(.08, .32, .6) + this.scored * this.by(.06, .1, .08)); K.brace(); const at = to.clone(); at.x += rand(-.4, .4) * wild; at.y += rand(.3, 1) * wild // too much strength lifts the ball
+    K.skill = Math.min(.97, this.by(.14, .26, .42) + this.scored * this.by(.04, .07, .07)); K.brace(); const at = to.clone(); at.x += rand(-.4, .4) * wild; at.y += rand(.3, 1) * wild // too much strength lifts the ball
     const hit = (e: { body: C.Body }) => { if (!s.frame.includes(e.body) || frame || s.goals > goal0) return; frame = e.body === s.frame[2] ? 'bar' : 'post'; s.puff(B.mesh.position.x, B.mesh.position.y, B.mesh.position.z, 10, ['#FBF6EA', '#F2D06B'], { speed: 1.6, up: .8, size: .035, life: .5 }); s.w.dir.jolt(.04) }; B.body.addEventListener('collide', hit)
     try {
       yield* m.go(-.05, 2.0, 'run'); m.face(Math.PI)

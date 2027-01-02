@@ -56,7 +56,7 @@ export abstract class Game {
   /** Somebody from the place, or a guest who leaves afterwards. Their own routine rests meanwhile. */
   cast(who: Parameters<Spot['person']>[0], x: number, z: number, a: number): Someone { const s = this.spot; let p = s.people.find((q) => q.name === who); if (!p) { const n = s.person(who, x, z, a); s.hot.pop(); this.undo.push(() => s.leave(n)); p = n } const q = p, y = q.y; this.run(q.lend(s.st, (function* (): Story { for (;;) yield () => false })())); q.place(x, z, a); q.play('idle'); this.undo.push(() => { q.y = y; q.reach = null; q.grip = {}; q.onStep = null; q.stand = true; q.calm() }); return q }
   /** Keeps somebody out of the way, and out of sight, for the length of the game. */
-  away(...who: string[]) { for (const p of this.spot.people.filter((q) => who.includes(q.name))) { p.root.visible = false; this.undo.push(() => { p.root.visible = true }) } }
+  away(...who: string[]) { for (const p of this.spot.people.filter((q) => who.includes(q.name))) { p.root.visible = false; this.undo.push(() => { p.root.visible = true }); this.run(p.lend(this.spot.st, (function* (): Story { for (;;) yield () => false })())) /* whatever they were doing ends, and what they held goes with them */ } }
   end() { this.undo.reverse().forEach((f) => f()); this.undo = []; this.spot.playing = false; sound.quiet() }
   party(x = 0, y = 2.4, z = 0) { for (let i = 0; i < 4; i++) this.spot.puff(x + (i - 1.5) * .9, y, z, 16, PARTY, { speed: 2, up: 2.6, size: .05, life: 2.2, g: 2.4, spread: .6 }) }
   spark(p: THREE.Vector3, n = 14, c = LIGHT) { this.spot.puff(p.x, p.y, p.z, n, c, { speed: 1.6, up: 1.6, size: .04, life: .8, g: 2 }) }

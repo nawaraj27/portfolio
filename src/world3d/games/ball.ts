@@ -10,7 +10,7 @@ import type { World } from '../World'
 const POSTS: [number, number, number][] = [[0, 1.9, 2], [-1.6, 1.9, 2], [1.9, 1.6, 2], [-2.6, 2.9, 3], [.4, 3.4, 3], [2.8, 2.9, 3]]
 /** The yard: a shooter, and a friend under the hoop who picks up every ball and passes it back. */
 export class Hoops extends Game {
-  frame = { place: 'education' as const, x: 0, y: 1.55, z: .2, turn: .30, up: .14, w: 8, h: 4.9 }; private man!: Someone; private mate!: Someone; private ball!: Ball; private v = 0; private sweep = 0; private air = false; private walls: C.Body[] = []; private busy = true; private at = 0; private zone = .5; private net!: THREE.Group; private H = V(0, 2.25, -1.75); private streak = 0; private made = 0
+  frame = { place: 'education' as const, x: 0, y: 1.4, z: .2, turn: .30, up: .14, w: 8, h: 5.3 }; private man!: Someone; private mate!: Someone; private ball!: Ball; private v = 0; private sweep = 0; private air = false; private walls: C.Body[] = []; private busy = true; private at = 0; private zone = .5; private net!: THREE.Group; private H = V(0, 2.25, -1.75); private streak = 0; private made = 0
   constructor(w: World) { super(w, 'education') }
   setup() {
     this.away('grad', 'bikash', 'maya'); this.man = this.cast('builder', 0, 1.9, Math.PI); this.mate = this.cast('sita', 1.3, -1.1, -.5); this.left = this.by(50, 45, 45); const s = this.spot, H = this.H, g = new THREE.Group(), dot = draw(256, 170, (x) => { x.fillStyle = '#FBF3E2'; x.fillRect(0, 0, 256, 170); x.strokeStyle = '#C9502E'; x.lineWidth = 10; x.strokeRect(6, 6, 244, 158); x.strokeRect(88, 62, 80, 64) }), f = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .86), glow(dot)); f.position.set(0, .34, -.35); g.add(solid(block(1.36, .92, .06), '#7A4A2C', 0, .34, -.4), f, solid(tube(.06, 2.9, .08, 12), '#5E8B86', 0, -.85, -.62), solid(block(.3, .1, .3), '#5E8B86', 0, .05, -.5)); this.keep(g, H.x, H.y, H.z)
@@ -26,7 +26,7 @@ export class Hoops extends Game {
   pending() { return this.air }
   release() { if (this.busy || !this.live || this.v < .06) { this.cancel(); return } this.busy = this.air = true; this.run(this.throw(this.v - this.zone)) }
   step(dt: number) {
-    const narrow = innerWidth < innerHeight; this.frame.x += ((narrow ? this.man.x * .8 : 0) - this.frame.x) * Math.min(1, dt * 3); if (this.down && !this.busy && this.live) { this.sweep += dt * this.by(.5, .62, .8); const q = this.sweep % 2; this.v = q < 1 ? q : 2 - q } if (this.bar) this.bar.v = this.v
+    const narrow = innerWidth < innerHeight; this.frame.x += ((narrow ? this.man.x * .8 : 0) - this.frame.x) * Math.min(1, dt * 3); if (this.down && !this.busy && this.live) { this.sweep += dt * this.by(.5, .62, .8); const q = this.sweep % 2; this.v = q < 1 ? q : 2 - q } if (this.bar) { this.bar.v = this.v; if (this.busy) this.bar = null }
     if (!this.busy) { this.man.tilt.x = this.v * .22; this.man.between(this.spot.root, this.ball.mesh.position); this.ball.mesh.position.y += .04 } const k = this.net.userData; k.a = (k.a ?? 0) * Math.exp(-dt * 4); this.net.scale.set(1 - k.a * .15, 1 + k.a * .5 * Math.sin(this.spot.t * 20), 1 - k.a * .15)
   }
   /** The ball rests between somebody's hands until `stop` is called. */
