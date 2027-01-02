@@ -16,7 +16,7 @@ Every game was played again from the start and every joint measured 60 times a s
 | Hoops | The ball flew back by itself | No cause for its return | Somebody throws it back | A friend fetches it, passes it, and he catches it |
 | Fishing | The rod pointed behind him in a fight, and a fisherman nearby kept a line without a rod | Rod followed the arm clip, and hidden people kept their routine | The rod points to the line and bends | Rod aimed in code, routines stop for hidden people |
 | Run | The jump was one clip | No preparation or landing | Prepare, leave, rise, fall, land, run on | States driven by the real height |
-| Race | No brake | Steering was the only choice | Brake for a bend | Down key, or a finger at the bottom edge |
+| Race | No brake | Steering was the only choice | Brake for a bend | Down key or Space, or the brake pedal |
 | Sound, levels, pause | None | Never built | All ten games | `sound.ts`, levels, medals, pause card |
 | Scrolling | End, Home, Page Down and Space did nothing on a slow computer, and the camera jerked on long jumps | Chrome gives up its smooth key scrolling at about 3 pictures a second, and the camera followed each jump of the page | Every way of scrolling reaches both ends | Own key scrolling when pictures come slowly, smoothed camera target |
 | Memory | Four rounds of all games left 375 shapes and 42 pictures on the graphics card | Removed things were not given back | Nothing heaps up | Games free what they made |
@@ -110,3 +110,11 @@ Downloaded earlier and not read: juwalbose/ThreeJSEndlessRunner3D and nixsolutio
 - Not tested: a real phone, Safari itself, a real graphics card, and so the frame rate. Sound in Firefox could not be checked, because the test computer has no sound device.
 - With reduced motion, or without WebGL, the games are hidden and the page stays complete.
 - Best scores and the sound choice are kept in the visitor's own browser.
+
+## Roll, steering wheel and falling tower (after the first play test)
+
+- **Valley run** has a fourth move. Roll: the button, a swipe down, Down or S. He somersaults (`roll` and `tumble` in `moves.ts`), and only while he is curled up does he count as 0.72 m high instead of 1.5 m. Beams with flags cross the whole road and bamboo tunnels stand in one lane, both open below 0.98 m, with five coins under or just behind them. The second obstacle of every road is a beam, the fourth a tunnel. Under something low he goes on rolling until he is out. A jump asked for in a roll follows it; a roll asked for in the air brings him down at once.
+- **Ring road race** is driven: a steering wheel that turns under the finger round its own middle and swings back when let go, and pedals for gas and brake, each with its own finger. Keys: arrows or W, A, S, D; Space brakes too. The front wheels change the heading of the car, the heading moves it, and a standing car does not turn. Pressing on the road itself still steers towards that side and gives gas.
+- **Crate tower** sways. Crates that land beside the middle push it, perfect ones calm it, and a tall tower swings slowly. At every joint the weight above is compared with the crate that carries it; past the limit that part tips over the edge and comes apart as physical bodies. In robot rounds with human-like errors on medium, about half the towers fell and half ended with a miss.
+- **Treasure hunt**: the camera comes near while he digs, the hole and its heap grow with every spadeful. Corrected: all heaps were drawn in the middle of the square instead of beside their hole, and a villager could stand where a chest came up. **Fishing**: a hooked fish now leaps out of the water. On flat phone screens the strength bar no longer covers the player.
+- Tests: `tests/controls.spec.ts` plays with real browser touches, several fingers at once, in portrait and landscape. That is a browser set to the size of a phone, not a phone.

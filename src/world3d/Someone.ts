@@ -25,7 +25,7 @@ function pace(root: THREE.Object3D, body: Body, move: Move, lift: number): Pace 
 const RATE: Record<Gait, number> = { walk: 1.25, run: 1, sneak: 1.5 }
 let speeds: Record<Gait, Pace> | null = null
 /** Clips that are made for another ground height: the lowest part of the body is kept on the floor. */
-const DOWN = /^(lie|getup|fallA|fallB|sit|pushups|diveL|diveR)$/, SEATED = /^(drive|sit|type|lie)$/
+const DOWN = /^(lie|getup|fallA|fallB|sit|pushups|diveL|diveR|roll|tumble)$/, SEATED = /^(drive|sit|type|lie)$/
 export type Mood = 'joy' | 'browUp'
 export type Look = Tints & { size?: number; extras?: (o: { head: THREE.Object3D; chest: THREE.Object3D; hips: THREE.Object3D }) => void; pace?: number }
 
@@ -96,9 +96,9 @@ export class Someone {
   flush() {
     const dt = this.due; if (dt <= 0) { this.root.updateWorldMatrix(true, true); return } this.due = 0; const B = this.bones, K = this.bones2; K.pose(this.now, this.time, this.loop, dt); K.tilt(this.tilt, dt); this.body.rotation.z = this.lean
     const down = DOWN.test(this.clip); let want = 0
-    if (down && !(this.clip === 'fallA' && this.beat < .5)) { this.body.updateWorldMatrix(true, true); const base = this.root.getWorldPosition(A).y, low = Math.min(...(['hips', 'head', 'footL', 'footR', 'handL', 'handR', 'lowerLegL', 'lowerLegR'] as const).map((n) => (this.bones[n]?.getWorldPosition(new THREE.Vector3()).y - base) / this.size - this.lift - (n === 'hips' ? .11 : n === 'head' ? .10 : n[0] === 'f' ? .085 : n[0] === 'l' ? .06 : .03))); want = -low }
+    if (down && !(this.clip === 'fallA' && this.beat < .5)) { this.body.updateWorldMatrix(true, true); const base = this.root.getWorldPosition(A).y, low = Math.min(...(['hips', 'head', 'footL', 'footR', 'handL', 'handR', 'lowerLegL', 'lowerLegR', 'upperChest'] as const).map((n) => (this.bones[n]?.getWorldPosition(new THREE.Vector3()).y - base) / this.size - this.lift - (n === 'hips' ? .11 : n === 'upperChest' ? .12 : n === 'head' ? .10 : n[0] === 'f' ? .085 : n[0] === 'l' ? .06 : .03))); want = -low }
     this.lift += (want - this.lift) * (1 - Math.exp(-dt * 16)); this.body.position.y = this.lift; this.root.updateWorldMatrix(true, true)
-    const at = typeof this.look === 'function' ? this.look() : this.look; K.gaze(down && !this.clip.startsWith('dive') ? null : at, this.root, dt)
+    const at = typeof this.look === 'function' ? this.look() : this.look; K.gaze(down && !this.clip.startsWith('dive') ? null : at, this.root, dt, this.clip === 'roll' || this.clip === 'tumble')
     const floor = this.root.matrixWorld.elements[13] - this.y; K.plant(this.root, floor, this.size, this.stand && !down && this.y < .012 && !SEATED.test(this.clip), this.clip !== 'run', dt); this.body.updateMatrixWorld(true)
     for (const s of ['L', 'R'] as const) this.fist[s] += (this.fistTo[s] - this.fist[s]) * (1 - Math.exp(-dt * 16)); for (const f of this.fingers) f.o.quaternion.copy(f.rest).multiply(CURL.setFromAxisAngle(f.axis, f.k * this.fist[f.side] * .95))
     const go = this.reach ?? this.let; if (this.reach) this.let = { ...this.reach, to: this.reach.to.clone() }; else if (this.let && (this.let.k -= dt * 6) <= 0) this.let = null // arms come back, they do not jump back

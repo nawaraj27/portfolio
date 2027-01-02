@@ -1,4 +1,4 @@
-export type GameState = { phase: 'off' | 'menu' | 'ready' | 'play' | 'pause' | 'over'; id?: string; /** 0 easy, 1 medium, 2 hard. */ level?: number; /** 3 gold, 2 silver, 1 bronze, 0 not won. */ medal?: number; /** Hints that are left, where a game has them. */ hints?: number; /** Small pictures of the things that are looked for. */ pics?: { name: string; src: string; found: boolean }[]; score: number; left?: number; note?: string; said?: number; tries?: string; best?: number; record?: boolean }
+export type GameState = { phase: 'off' | 'menu' | 'ready' | 'play' | 'pause' | 'over'; id?: string; /** 0 easy, 1 medium, 2 hard. */ level?: number; /** 3 gold, 2 silver, 1 bronze, 0 not won. */ medal?: number; /** Hints that are left, where a game has them. */ hints?: number; /** Small pictures of the things that are looked for. */ pics?: { name: string; src: string; found: boolean }[]; /** The controls drawn on the screen. */ pad?: 'run' | 'drive'; score: number; left?: number; note?: string; said?: number; tries?: string; best?: number; record?: boolean }
 /** Tiny typed event bus: the page announces what visitors do, the character decides how to react. */
 export type Events = {
   hello: undefined
@@ -23,6 +23,10 @@ export type Events = {
   /** Stops and continues a running game. */
   pause: undefined
   hint: undefined
+  /** A button of a game on the screen was pressed. */
+  turn: { to: 'left' | 'right' | 'up' | 'down' }
+  /** Fingers on the steering wheel (-1 to 1, null: let go) or on a pedal. */
+  drive: { wheel?: number | null; gas?: boolean; brake?: boolean }
   begin: undefined
   again: undefined
   leave: undefined

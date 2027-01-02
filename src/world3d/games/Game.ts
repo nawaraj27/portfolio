@@ -15,7 +15,7 @@ export const PARTY = ['#E8764A', '#F4B477', '#F2D06B', '#7FA05A', '#4F8CA8', '#F
 const free = (o: THREE.Object3D) => o.traverse((q) => { const m = q as THREE.Mesh; if (!m.geometry) return; m.geometry.dispose(); for (const k of [m.material].flat() as THREE.MeshBasicMaterial[]) if ((k?.map as THREE.CanvasTexture | null)?.isCanvasTexture) k.map!.dispose() })
 /** One game. It borrows a place and its people, and puts everything back when it ends. */
 export abstract class Game {
-  id = ''; /** 0 easy, 1 medium, 2 hard. It is set before the scene is built. */ level = 1; score = 0; left = Infinity; tries = ''; over = false; t = 0; /** Only the scene is set; time does not run yet. */ waiting = true; /** Hints that are left; undefined where a game has none. */ hints: number | undefined; /** Small pictures of what is looked for. */ pics: { name: string; src: string; found: boolean }[] | undefined
+  id = ''; /** 0 easy, 1 medium, 2 hard. It is set before the scene is built. */ level = 1; score = 0; left = Infinity; tries = ''; over = false; /** Seconds between the end and the result. */ linger = 1.1; t = 0; /** Only the scene is set; time does not run yet. */ waiting = true; /** Hints that are left; undefined where a game has none. */ hints: number | undefined; /** Small pictures of what is looked for. */ pics: { name: string; src: string; found: boolean }[] | undefined
   /** The marker on the screen (-1 to 1), moved by the pointer or the arrow keys. */
   aim = { x: 0, y: 0, moved: false }; from = { x: 0, y: 0 }; down = false; /** The last press came from a finger. */ touch = false; keys = new Set<string>(); cross = false; keySpeed = .8
   /** The strength meter: filled to v, with the good part from a to b. */
@@ -32,6 +32,8 @@ export abstract class Game {
   /** The press was interrupted, by a call or another window: nothing must happen. */
   cancel() {}
   hint() {}
+  /** Nobody holds the wheel or a pedal any more. */
+  let() { this.pedals = { wheel: null, gas: false, brake: false } }
   /** Something is still in the air when the time is up, and may still count. */
   pending() { return false }
   /** New moves are welcome. */
@@ -45,8 +47,10 @@ export abstract class Game {
   sfx(n: SoundName, o: { v?: number; k?: number; at?: { x: number; y?: number; z: number } } = {}) { let x = 0; if (o.at) x = this.spot.out(o.at.x, o.at.y ?? 0, o.at.z).project(this.w.camera).x; sound.play(n, { v: o.v, k: o.k, x }); if (this.touch) sound.buzz(n) }
   /** A ball is heard where it hits something: `what` names the sound for the thing it met. */
   hear(ball: Ball, what: (other: C.Body, speed: number) => SoundName | null) { const f = (e: { body: C.Body; contact?: C.ContactEquation }) => { const v = Math.abs(e.contact?.getImpactVelocityAlongNormal() ?? 2); if (v < .5) return; const n = what(e.body, v); if (n) this.sfx(n, { v: Math.min(1, .2 + v / 7), at: ball.mesh.position }) }; ball.body.addEventListener('collide', f); this.undo.push(() => ball.body.removeEventListener('collide', f)) }
-  /** Left, right and up, from a key or a swipe. */
-  turn(_: 'left' | 'right' | 'up') {}
+  /** Left, right, up and down, from a key, a swipe or a button on the screen. */
+  turn(_: 'left' | 'right' | 'up' | 'down') {}
+  /** The controls that are drawn on the screen for this game. */
+  pad: 'run' | 'drive' | undefined; /** What the fingers do with the steering wheel (-1 to 1, null when nobody holds it) and the pedals. */ pedals = { wheel: null as number | null, gas: false, brake: false }; /** How far the wheel is turned now. */ helm = 0
   private tick(dt: number) { if (this.keys.size && this.cross) { const s = this.keySpeed * dt, k = (a: string) => (this.keys.has(a) ? 1 : 0); this.aim.x = THREE.MathUtils.clamp(this.aim.x + (k('ArrowRight') - k('ArrowLeft')) * s, -.95, .95); this.aim.y = THREE.MathUtils.clamp(this.aim.y + (k('ArrowUp') - k('ArrowDown')) * s * 1.3, -.9, .8) } if (!this.waiting && !this.over) { this.t += dt; const was = this.left; this.left -= dt; if (was <= 10 && Math.ceil(was) !== Math.ceil(this.left) && this.left > 0) this.sfx('tick', { k: this.left < 3 ? 1.25 : 1 }); if (this.left <= 0) { this.left = 0; if (!this.pending()) this.finish() } } this.step(dt) }
   finish() { if (this.over) return; this.over = true; this.down = false; this.sfx(this.medal() ? 'win' : 'lose') }
   /** How somebody takes the result. */

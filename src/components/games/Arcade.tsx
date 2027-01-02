@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { type GameInfo, games, LEVELS } from '../../content/games'
+import { type GameInfo, games, LEVELS, TURN } from '../../content/games'
 import { emit, on, type GameState } from '../../lib/bus'
 import { onSound, sound } from '../../lib/sound'
 import { Icon } from '../ui/Icon'
@@ -13,6 +13,31 @@ const fmt = (v: number, u?: string) => `${v} ${v === 1 && /s$/.test(u ?? '') && 
 function next(g: GameInfo, level: number, medal: number) { if (medal > 2) return ''; const m = g.medals?.[level]; return m ? `${MEDAL[medal + 1]} needs ${fmt(m[medal], g.unit)}.` : `${MEDAL[medal + 1]} is for ${['third', 'second', 'first'][medal]} place.` }
 /** Sound on or off. It is remembered, and never starts by itself. */
 function Sound({ text }: { text?: boolean }) { const on = useSyncExternalStore(onSound, () => sound.on); return <button type="button" className={text ? 'btn btn-line' : 'hud-btn'} aria-pressed={on} onClick={() => sound.set(!sound.on)}><Icon name={on ? 'sound' : 'mute'} size={20} /><span className={text ? '' : 'sr-only'}>{text ? `Sound ${on ? 'on' : 'off'}` : 'Sound'}</span></button> }
+
+/** Buttons for a runner. They act when the finger comes down, and by keyboard as any other button. */
+function RunPad() {
+  const act = (to: 'left' | 'right' | 'up' | 'down', icon: Parameters<typeof Icon>[0]['name'], name: string, big = '') => <button type="button" className={`pad-btn ${big}`} onPointerDown={(e) => { e.preventDefault(); emit('turn', { to }) }} onClick={(e) => { if (!e.detail) emit('turn', { to }) }}><Icon name={icon} size={big ? 30 : 26} /><span className={big ? '' : 'sr-only'}>{name}</span></button>
+  return <div className="pad" data-testid="pad"><div>{act('left', 'left', 'One lane left')}{act('right', 'right', 'One lane right')}</div><div>{act('down', 'roll', 'Roll', 'roll')}{act('up', 'up', 'Jump', 'jump')}</div></div>
+}
+/** A steering wheel that turns under the finger, round its own middle, and two pedals. Each finger is followed by itself, so all three work at once. */
+function DrivePad() {
+  const grip = useRef<{ id: number; last: number; turned: number } | null>(null)
+  const angle = (e: React.PointerEvent) => { const r = e.currentTarget.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI }
+  const free = () => { if (!grip.current) return; grip.current = null; emit('drive', { wheel: null }) }
+  useEffect(() => () => emit('drive', { wheel: null, gas: false, brake: false }), [])
+  const pedal = (k: 'gas' | 'brake', name: string) => { const up = () => emit('drive', { [k]: false }); return <button type="button" className={`pedal ${k}`} aria-label={name} onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); emit('drive', { [k]: true }) }} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); emit('drive', { [k]: true }) } }} onKeyUp={up} onBlur={up}><span>{name}</span></button> }
+  return (
+    <div className="pad drive" data-testid="pad">
+      <div className="wheel" data-testid="wheel" role="img" aria-label="Steering wheel. On a keyboard, use the left and right arrows."
+        onPointerDown={(e) => { if (grip.current) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); const now = /-?[\d.]+/.exec(document.getElementById('wheel')?.style.transform ?? '')?.[0]; grip.current = { id: e.pointerId, last: angle(e), turned: Number(now ?? 0) }; emit('drive', { wheel: grip.current.turned / TURN }) }}
+        onPointerMove={(e) => { const g = grip.current; if (!g || g.id !== e.pointerId) return; const a = angle(e), d = ((a - g.last + 540) % 360) - 180; g.last = a; g.turned = Math.max(-TURN * 1.25, Math.min(TURN * 1.25, g.turned + d)); emit('drive', { wheel: Math.max(-1, Math.min(1, g.turned / TURN)) }) }}
+        onPointerUp={(e) => { if (grip.current?.id === e.pointerId) free() }} onPointerCancel={free} onLostPointerCapture={free}>
+        <svg id="wheel" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="41" fill="none" stroke="#282019" strokeWidth="13" /><circle r="41" fill="none" stroke="#7A4A2C" strokeWidth="9" /><path d="M-37 -4H37M0 4V37" stroke="#282019" strokeWidth="13" strokeLinecap="round" /><path d="M-36 -4H36M0 4V36" stroke="#C9A36B" strokeWidth="8" strokeLinecap="round" /><path d="M-7 -41H7" stroke="#FF8A3D" strokeWidth="9" /><circle r="12" fill="#C9502E" stroke="#282019" strokeWidth="3" /></svg>
+      </div>
+      <div>{pedal('brake', 'Brake')}{pedal('gas', 'Gas')}</div>
+    </div>
+  )
+}
 
 /** What is drawn over a game: the list, the explanation, the score, and the result. The games themselves run in the valley. */
 export function Arcade() {
@@ -41,6 +66,7 @@ export function Arcade() {
         </div>)}
       {/play|pause/.test(s.phase) && info && (<>
         <div className="hud"><p><span>Score</span><strong data-testid="game-score">{s.score}</strong></p>{s.left !== undefined && <p data-low={s.left <= 10}><span>Time</span><strong>{s.left}</strong></p>}{s.pics ? <ul className="finds" aria-label={s.tries}>{s.pics.map((q) => <li key={q.name} data-found={q.found || undefined} title={q.name}><img src={q.src} alt={`${q.name}${q.found ? ', found' : ''}`} width={40} height={40} /></li>)}</ul> : s.tries && <p className="tries">{s.tries}</p>}<div className="tools" inert={s.phase === 'pause'}>{s.hints !== undefined && <button type="button" className="hud-btn" disabled={!s.hints} onClick={() => emit('hint')}><Icon name="hint" size={20} /><span className="sr-only">Hint, </span><b>{s.hints}</b><span className="sr-only"> left</span></button>}<Sound /><button type="button" className="hud-btn" onClick={() => emit('pause')}><Icon name="pause" size={20} /><span className="sr-only">Pause</span></button><button type="button" className="hud-btn" onClick={() => emit('leave')}><Icon name="close" size={20} /><span className="sr-only">Leave</span></button></div></div>
+        {s.phase === 'play' && s.pad === 'run' && <RunPad />}{s.phase === 'play' && s.pad === 'drive' && <DrivePad />}
         <p key={s.said} className="cheer" role="status">{s.phase === 'play' && s.note}</p></>)}
       {s.phase === 'pause' && info && (
         <div ref={card} className="game-card" role="dialog" aria-modal="true" aria-labelledby="game-h">

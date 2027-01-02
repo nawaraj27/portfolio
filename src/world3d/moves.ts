@@ -78,6 +78,10 @@ export const AUTHORED: Record<string, { length: number; loop?: boolean; /** The 
     { t: .35, hips: [0, -.19, .02, .22, 0, 0], back: [.25, 0, 0], head: [-.25, 0, 0], L: [.5, -.6, .2], R: [-.5, -.6, .2] },
     { t: 1, hips: [0, -.06, .03, .06, 0, 0], back: [.06, 0, 0], head: [-.05, 0, 0], L: [.25, -.85, .2], R: [-.25, -.85, .2] },
   ] },
+  /** A somersault out of the run: he dives onto his hands, curls up, and comes out of it on his feet. Small between .2 and .8. */
+  roll: { length: .66, keys: tumble([0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1], (t) => t < .2 ? t * t * 30 : t < .8 ? 1.2 + (t - .2) * 7.3 : 5.58 + (1 - (1 - (t - .8) * 5) ** 2) * .70, (t) => t < .2 ? t * 5 : t > .8 ? (1 - t) * 5 : 1) },
+  /** Goes on rolling, for as long as there is something above him. */
+  tumble: { length: .44, loop: true, keys: tumble([0, .125, .25, .375, .5, .625, .75, .875, 1], (t) => 1.2 + t * Math.PI * 2, () => 1) },
   /** A goalkeeper on his toes: wide, low, hands ready. */
   guard: { length: .9, loop: true, keys: [
     { t: 0, hips: [0, -.12, -.03, .14, 0, 0], back: [.2, 0, 0], head: [-.3, 0, 0], L: [.55, -.35, .5], R: [-.55, -.35, .5], eL: [.9, -.7, -.3], eR: [-.9, -.7, -.3], wL: [-.5, 0], wR: [-.5, 0], fL: [.1, 0, .02, 0, .3], fR: [-.1, 0, .02, 0, -.3] },
@@ -124,6 +128,12 @@ export const AUTHORED: Record<string, { length: number; loop?: boolean; /** The 
     { t: .75, hips: [.02, -.03, .03, .03, .1, 0], back: [.05, .2, 0], head: [0, -.2, 0], R: [-.05, .06, .97] },
     { t: 1, hips: [0, -.022, 0, 0, 0, 0], back: [.02, 0, 0], head: [0, 0, 0], L: still.L, R: still.R },
   ] },
+}
+/** The poses of a rolling body: how far it has turned, and how tightly it is curled up (0 to 1). Hips and feet go round the middle of the curl. */
+function tumble(at: number[], turned: (t: number) => number, curl: (t: number) => number): Key[] {
+  return at.map((t) => { const a = turned(t), k = curl(t), c = Math.cos(a), s = Math.sin(a), mix = (x: number, y: number) => x + (y - x) * k, hy = .40 - (.10 * c - .17 * s), hz = .17 - (.10 * s + .17 * c), fy = hy + (-.25 * c - .24 * s), fz = hz + (-.25 * s + .24 * c)
+    const foot = (m: number, z: number): number[] => [m * mix(.01, .03), mix(.02, fy - .164), mix(z, fz + .036), mix(.2, a), mix(.1 * m, 0)], arm = (m: number) => k < 1 && t < .5 ? [m * .1, mix(-.5, -.1), mix(.5, .9)] : [-m * .02, mix(-.75, -.52), mix(.35, .5)]
+    return { t, hips: [0, mix(-.09, hy - .791), mix(0, hz), a, 0, 0], back: [mix(.15, 1.35), 0, 0], head: [mix(-.1, .95), 0, 0], L: arm(1), R: arm(-1), eL: [.8, -.5, 0], eR: [-.8, -.5, 0], fL: foot(1, .2), fR: foot(-1, -.15) } })
 }
 function side(m: number): { length: number; loop: boolean; keys: Key[] } { const lead = m > 0 ? 'fL' : 'fR', rear = m > 0 ? 'fR' : 'fL', a = .14 * m, d = .1 * m, go = (t: number, x: number, lift: number, y: number, lift2: number, hips: number): Key => ({ t, hips: [0, hips, 0, .13, 0, -.03 * m], [lead]: [a + x, lift, .02, lift * 2, m * .3], [rear]: [-a + y, lift2, .02, lift2 * 2, -m * .3] }); return { length: .44, loop: true, keys: [
   { ...go(0, -d, 0, d, 0, -.12), back: [.18, 0, 0], head: [-.28, 0, 0], L: [.6, -.3, .5], R: [-.6, -.3, .5], eL: [.9, -.7, -.3], eR: [-.9, -.7, -.3], wL: [-.5, 0], wR: [-.5, 0] }, go(.25, 0, .05, 0, 0, -.10), go(.5, d, 0, -d, 0, -.12), go(.75, 0, 0, 0, .05, -.10), go(1, -d, 0, d, 0, -.12),

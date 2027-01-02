@@ -23,6 +23,8 @@ export class Kit {
   }
   /** One piece. `loose` names a part that should turn by itself, such as the sails of a windmill; it is the returned group's `loose`. */
   piece(name: string, scale = 1, loose?: string) { const e = this.get(name, loose), o = new THREE.Group() as THREE.Group & { loose: THREE.Object3D }, mesh = (g: THREE.BufferGeometry, m: THREE.Material) => { const x = new THREE.Mesh(g, m); x.castShadow = x.receiveShadow = true; return x }; o.add(mesh(e.g, e.m)); if (e.apart) { o.loose = mesh(e.apart.g, e.apart.m); o.loose.position.copy(e.apart.at); o.add(o.loose) } o.scale.setScalar(scale); o.name = name; return o }
+  /** One part of a piece by itself, such as a front wheel, in the place where it belongs and turning round its own middle. */
+  part(of: string, name: string) { const whole = this.gltf.scene.getObjectByName(of)!, e = this.get(name), at = whole.matrixWorld.clone().invert().multiply(this.gltf.scene.getObjectByName(name)!.matrixWorld), g = e.g.clone().applyMatrix4(at); g.computeBoundingBox(); const c = g.boundingBox!.getCenter(new THREE.Vector3()), m = new THREE.Mesh(g.translate(-c.x, -c.y, -c.z), e.m); m.castShadow = m.receiveShadow = true; m.position.copy(c); return m }
   /** Many copies of a piece in one draw call. */
   many(name: string, at: THREE.Matrix4[]) { const e = this.get(name), m = new THREE.InstancedMesh(e.g, e.m, at.length); at.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); return m }
 }
