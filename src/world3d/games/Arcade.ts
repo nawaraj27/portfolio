@@ -16,7 +16,7 @@ export const bests = (): Record<string, number> => { try { return JSON.parse(loc
 
 /** Opens, runs and closes the games: the camera, the controls, the score and the best score. The page underneath rests meanwhile. */
 export class Arcade {
-  now: Game | null = null; id = ''; private phase: GameState['phase'] = 'off'; private last = ''; private off: (() => void)[] = []; private start = { x: 0, y: 0, moved: false }; private ended = 0; level = 1
+  now: Game | null = null; id = ''; private phase: GameState['phase'] = 'off'; private last = ''; private off: (() => void)[] = []; private start = { x: 0, y: 0, moved: false }; private ended = 0; level = 1; /** For tests: what has been heard. */ sound = sound
   constructor(public w: World) { try { const l = Number(localStorage.getItem(LEVEL) ?? 1); if (l === 0 || l === 2) this.level = l } catch { /* medium */ } }
   /** Shows the list, or sets the scene of one game. */
   open(id?: string) { if (!id) { this.close(); this.phase = 'menu'; this.say(); return } const G = MAKE[id]; if (!G) return; this.drop(); this.w.dir.cut(); this.id = id; const g = this.now = new G(this.w); g.id = id; g.level = this.level; g.setup(); this.w.dir.frame = g.frame; this.phase = 'ready'; this.listen(); this.say() }

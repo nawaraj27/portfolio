@@ -29,7 +29,7 @@ test('penalty: the goalkeeper reads the ball, stops weak shots and can be beaten
     return out
   })
   expect(r.wrong, 'the score says what the ball did').toEqual([]); expect(r.weakSaved, 'weak shots are mostly stopped').toBeGreaterThanOrEqual(4); expect(r.hardIn, 'hard shots into the corner mostly go in').toBeGreaterThanOrEqual(3); expect(r.dives).toBeGreaterThan(6); expect(r.right / r.dives, 'he dives where the ball goes').toBeGreaterThan(.7)
-  expect(r.ends.every((n) => /^\d of 6 went in\. (You beat the goalkeeper|A draw|The goalkeeper wins)$/.test(n)), r.ends.join()).toBe(true); expect(errors).toEqual([])
+  expect(r.ends.every((n) => /^\d of 6 went in\. (You beat the goalkeeper|The goalkeeper wins this time)$/.test(n)), r.ends.join()).toBe(true); expect(errors).toEqual([])
 })
 test('penalty: too much strength goes over, and the ball never passes through the posts or the bar', async ({ page }) => {
   await start(page, 'penalty'); const r = await page.evaluate(() => { const notes: string[] = []; games.now.keeper.meet = () => ''; /* the frame alone */ for (const [x, y, hold] of [[1.2, 1.9, 1.2], [-1.2, 1.9, 1.2], [1.2, 1.9, 1.2], [1.9, .6, .55], [-1.9, .6, .55], [0, 1.55, .55]]) { const g = games.now; run(20, () => g.busy ? undefined : false); point(x, y, -4.2); run(.05); g.down = true; g.press(); run(hold); g.release(); g.down = false; run(20, () => g.busy && !g.over && !g.note ? undefined : false); notes.push(g.note) } return notes })
@@ -48,7 +48,7 @@ test('hoops: the strength goes up and down without a jump, and an interrupted pr
 })
 test('targets: planes hit what they cross, miss what they do not, and a quick second press is not lost', async ({ page }) => {
   await start(page, 'target'); const r = await page.evaluate(() => {
-    const g = games.now; run(3); g.next = 99; g.T.forEach((t: any) => { t.vx = 0; t.until = 99 }); run(.8); /* all standing */ const t = g.T.find((q: any) => q.until > 0 && Math.abs(q.up - q.g.position.y) < .03 && !g.T.some((o: any) => o !== q && o.g.position.z > q.g.position.z && Math.abs(o.g.position.x - q.g.position.x) < .9)), p = t.g.position; point(p.x, p.y, p.z); g.press(); run(1.6); const hit = [g.score, g.hits, g.note]; const score = g.score
+    const g = games.now; run(3); g.next = 99; g.T.forEach((t: any) => { t.vx = 0; t.until = 99 }); run(.8); /* all standing */ const t = g.T.find((q: any) => q.until > 0); g.T.forEach((q: any, i: number) => { if (q !== t) { q.g.position.x = 40 + i; q.up = q.g.position.y } }); /* one target stands alone in the middle */ t.g.position.set(.6, t.up, -1.5); run(.1); const p = t.g.position; point(p.x, p.y, p.z); g.press(); run(1.6); const hit = [g.score, g.hits, g.note]; const score = g.score
     g.aim.x = 0; g.aim.y = .93; g.press(); run(.05); g.press(); run(2.5); return { hit, worth: t.worth, after: g.score - score, thrown: g.thrown, note: g.note }
   }); expect(r.hit[0]).toBeGreaterThanOrEqual(r.worth * 2); expect(r.hit[1]).toBe(1); expect(r.after).toBe(0); expect(r.note).toBe('Missed'); expect(r.thrown).toBe(3)
   expect(await page.evaluate(() => { const g = games.now; g.T.forEach((t: any) => { t.until = 999; t.vx = 1.4 }); let far = 0; run(20, () => { for (const t of g.T) if (t.until === 999) far = Math.max(far, Math.abs(t.g.position.x)) }); return far }), 'moving targets stay in the picture').toBeLessThan(3.5)
