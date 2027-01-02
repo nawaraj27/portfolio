@@ -1,6 +1,6 @@
 // Measures how smoothly the camera moves, frame by frame at 60 pictures a second: node dev/camera.mjs   For each journey: metres travelled, the fastest frame, and the hardest change of speed between two frames.
 import { chromium } from '@playwright/test'
-const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] }), p = await b.newPage({ viewport: { width: 1000, height: 640 } })
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] }), p = await b.newPage({ viewport: { width: 1000, height: 640 } })
 p.on('pageerror', (e) => console.log('ERR', e.message)); await p.goto(process.env.BASE ?? 'http://127.0.0.1:5173/?world=full&q=3'); await p.waitForSelector('#realm[data-ready]', { state: 'attached', timeout: 60000 })
 console.log(await p.evaluate(async () => {
   const c = realm.camera, out = []; document.documentElement.style.scrollBehavior = 'auto'

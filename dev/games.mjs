@@ -2,7 +2,7 @@
 import { chromium } from '@playwright/test'
 import { BOTS } from '../tests/bots.mjs'
 const [out, which = 'all', size = '1280x800'] = process.argv.slice(2), [width, height] = size.split('x').map(Number), ids = which === 'all' ? Object.keys(BOTS) : which.split(',')
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] })
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] })
 await Promise.all(ids.map(async (id) => {
   const p = await b.newPage({ viewport: { width, height }, isMobile: width < 500, hasTouch: width < 500 }); p.on('pageerror', (e) => console.log(id, 'ERR', e.stack.slice(0, 500))); p.on('console', (m) => m.type() === 'error' && console.log(id, m.text().slice(0, 300)))
   await p.goto(process.env.BASE ?? 'http://127.0.0.1:5173/?world=full'); await p.waitForSelector('#realm[data-ready]', { state: 'attached', timeout: 120000 })

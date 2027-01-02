@@ -1,4 +1,4 @@
 // The picture shown when the address is shared, and a phone icon. Build and preview first: node dev/og.mjs (writes /tmp/og.png)
 import { chromium } from '@playwright/test'
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] }), p = await b.newPage({ viewport: { width: 1200, height: 630 } })
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] }), p = await b.newPage({ viewport: { width: 1200, height: 630 } })
 await p.goto('http://localhost:4173/?world=full&q=0'); await p.waitForSelector('#realm[data-ready]', { state: 'attached', timeout: 90000 }); await p.addStyleTag({ content: 'header, .skip-flight, #top .btn { visibility: hidden !important }' }); await p.evaluate(() => { realm.dir.cut(); const q = realm.spot('top'); for (let i = 0; i < 40; i++) realm.update(.05); void q }); await p.waitForTimeout(1500); await p.screenshot({ path: '/tmp/og.png' }); await b.close()

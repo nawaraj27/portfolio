@@ -1,6 +1,6 @@
 // What each place costs: node dev/speed.mjs [WxH]   Time for one step of the story, time to prepare one picture, draw calls and triangles (shadows included). The graphics card's own time is not in it.
 import { chromium } from '@playwright/test'
-const [width, height] = (process.argv[2] ?? '1280x800').split('x').map(Number), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] }), p = await b.newPage({ viewport: { width, height } })
+const [width, height] = (process.argv[2] ?? '1280x800').split('x').map(Number), b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] }), p = await b.newPage({ viewport: { width, height } })
 await p.goto(process.env.BASE ?? 'http://localhost:4173/?world=full'); await p.waitForSelector('#realm[data-ready]', { state: 'attached', timeout: 90000 })
 console.table(await p.evaluate(async () => {
   const out = {}, r = realm.renderer, q = +(new URLSearchParams(location.search).get('q') ?? 0); realm.dir.skip(); realm.quality(q); r.info.autoReset = false
