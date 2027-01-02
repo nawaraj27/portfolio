@@ -30,7 +30,7 @@ export type Look = Tints & { size?: number; extras?: (o: { head: THREE.Object3D;
 /** One person of the valley: a mesh on a skeleton, a mood, and a routine. Time passes in small steps; the pose itself is worked out once per picture, or when a story needs to know where a hand is. */
 export class Someone {
   root = new THREE.Group(); body: THREE.Object3D; bones: Record<string, THREE.Object3D> = {}; lines: THREE.Object3D[]; inked = true; casts = true; name: string; size: number
-  clip = 'idle'; look: THREE.Vector3 | (() => THREE.Vector3) | null = null; y = 0; rush: number; fistTo = { L: .12, R: .12 }
+  clip = 'idle'; look: THREE.Vector3 | (() => THREE.Vector3) | null = null; y = 0; rush: number; /** A point in the world that both arms stretch towards, and how much. */ reach: { to: THREE.Vector3; k: number } | null = null; fistTo = { L: .12, R: .12 }
   private fist = { L: .12, R: .12 }; private mixer: THREE.AnimationMixer; private clips: Map<string, THREE.AnimationClip>; private now: THREE.AnimationAction | null = null; private time = 0; private length = 1; private speed = 1; private loop = true; private due = 0
   private faces: THREE.SkinnedMesh[] = []; private mood = { joy: 0, browUp: 0 }; private moodTo = { joy: 0, browUp: 0 }; private heading = 0; private turnTo = 0; private trip: { x: number; z: number; gait: Gait } | null = null; private lean = 0
   private fingers: { o: THREE.Object3D; rest: THREE.Quaternion; axis: THREE.Vector3; k: number; side: 'L' | 'R' }[] = []; private blink = 1 + Math.random() * 3; private gaze = { x: 0, y: 0 }; private lift = 0; private t = Math.random() * 9; private sash = { a: 0, v: 0, h: 0 }
@@ -96,20 +96,24 @@ export class Someone {
     if (at && !down) { B.head.getWorldPosition(A); const world = this.root.getWorldQuaternion(CURL), front = new THREE.Vector3(0, 0, 1).applyQuaternion(world), yaw = wrap(Math.atan2(at.x - A.x, at.z - A.z) - Math.atan2(front.x, front.z)), up = Math.atan2(at.y - A.y, Math.hypot(at.x - A.x, at.z - A.z)); if (Math.abs(yaw) < 2) { gx = clamp(yaw, -.8, .8); gy = clamp(up, -.4, .6) } }
     const e = 1 - Math.exp(-dt * 6); this.gaze.x += (gx - this.gaze.x) * e; this.gaze.y += (gy - this.gaze.y) * e; B.head.rotateY(this.gaze.x * .55); B.head.rotateX(-this.gaze.y * .65); B.neck.rotateY(this.gaze.x * .22); (B.upperChest ?? B.chest).rotateY(this.gaze.x * .18)
     for (const s of ['L', 'R'] as const) this.fist[s] += (this.fistTo[s] - this.fist[s]) * (1 - Math.exp(-dt * 16)); for (const f of this.fingers) f.o.quaternion.copy(f.rest).multiply(CURL.setFromAxisAngle(f.axis, f.k * this.fist[f.side] * .95))
+    if (this.reach && this.reach.k > .01) this.stretch(this.reach.to, this.reach.k)
     for (const [n, k] of [['sashL1', .5], ['sashL2', .7], ['sashR1', .4], ['sashR2', .8]] as const) if (B[n]) B[n].rotation.z = this.sash.a * k * .4
     this.blink -= dt; const shut = this.blink < .15 ? Math.sin(Math.PI * Math.max(0, this.blink) / .15) : 0; if (this.blink < 0) this.blink = 1.8 + Math.random() * 3.4; for (const k of ['joy', 'browUp'] as const) this.mood[k] += (this.moodTo[k] - this.mood[k]) * (1 - Math.exp(-dt * 13))
     const dizzy = /^(fallA|lie)$/.test(this.clip) && this.beat > .5 ? 1 : shut; for (const m of this.faces) for (const [k, i] of Object.entries(m.morphTargetDictionary!)) m.morphTargetInfluences![i] = k.startsWith('blink') ? dizzy : k === 'joy' ? this.mood.joy : k === 'browUp' ? this.mood.browUp : 0
     this.root.updateWorldMatrix(true, true)
   }
 
+  /** Turns shoulder, then elbow, so that the arms point at something. */
+  private stretch(to: THREE.Vector3, k: number) { const B = this.bones; for (const s of ['L', 'R']) for (const [a, b] of [[`upperArm${s}`, `lowerArm${s}`], [`lowerArm${s}`, `hand${s}`]]) { const o = B[a], tip = B[b]; if (!o || !tip) continue; o.updateWorldMatrix(true, true); const from = o.getWorldPosition(new THREE.Vector3()), have = tip.getWorldPosition(new THREE.Vector3()).sub(from).normalize(), want = to.clone().sub(from).normalize(), turn = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(have, want), k), up = o.parent!.getWorldQuaternion(new THREE.Quaternion()); o.quaternion.premultiply(up.clone().invert().multiply(turn).multiply(up)) } }
+
   // ---- a life of their own
-  mind: (() => Story) | null = null; private stopNow: (() => void) | null = null; busy = false
+  mind: (() => Story) | null = null; private stopNow: (() => void) | null = null; busy = false; /** How many shared stories hold this person now: a show that ends late must not send somebody home who already plays in a game. */ private lent = 0
   /** Their everyday routine: it starts again whenever they have nothing else to do. */
   live(st: Stories, mind: () => Story) { this.mind = mind; this.rest(st) }
   private rest(st: Stories) { this.stopNow?.(); this.stopNow = this.mind ? st.start(loop(this.mind)) : null }
   /** Something happens to them: they drop what they are doing, and go back to their routine afterwards. */
-  interrupt(st: Stories, s: Story) { this.stopNow?.(); this.busy = true; const me = this; this.stopNow = st.start((function* (): Story { try { yield s } finally { me.busy = false; me.empty(); me.calm() } me.stopNow = null; me.rest(st) })()) }
+  interrupt(st: Stories, s: Story) { this.stopNow?.(); this.busy = true; const me = this; this.stopNow = st.start((function* (): Story { try { yield s } finally { me.busy = me.lent > 0; me.empty(); me.calm() } me.stopNow = null; if (!me.lent) me.rest(st) })()) }
   /** Takes part in a shared story: the routine rests until it is given back. */
-  *lend(st: Stories, s: Story): Story { this.stopNow?.(); this.stopNow = null; this.busy = true; try { yield s } finally { this.busy = false; this.calm(); this.empty(); this.rest(st) } }
+  *lend(st: Stories, s: Story): Story { this.stopNow?.(); this.stopNow = null; this.busy = true; this.lent++; try { yield s } finally { if (!--this.lent) { this.busy = false; this.calm(); this.empty(); this.rest(st) } } }
 }
 function* loop(mind: () => Story): Story { for (;;) { yield mind(); yield .05 } }

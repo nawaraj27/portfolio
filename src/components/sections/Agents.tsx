@@ -63,7 +63,7 @@ export function Agents() {
                 return <div key={n.id} className="agent-node" data-node={n.id} data-state={state} style={{ '--x': `${x}%`, '--y': `${y}%`, '--mx': `${mx}%`, '--my': `${my}%` } as React.CSSProperties}><p className="text-lg font-bold">{n.name}</p><p className="mt-0.5 text-[.95rem] opacity-85">{n.role}</p></div>
               })}
             </div>
-            <div className="min-h-56 border-t border-cream/10 p-6 text-cream lg:border-t-0 lg:border-l" aria-live="polite" data-testid="agent-step">
+            <div className="min-h-76 sm:min-h-56 border-t border-cream/10 p-6 text-cream lg:border-t-0 lg:border-l" aria-live="polite" data-testid="agent-step">
               <p className="text-base text-orange">Step {step + 1} of {steps.length}</p>
               <h3 className="mt-1 text-3xl text-cream">{agentNodes.find((n) => n.id === now.at)!.name}</h3>
               <p className="mt-3 text-lg">{now.says}</p>

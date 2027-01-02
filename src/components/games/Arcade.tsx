@@ -30,7 +30,7 @@ export function Arcade() {
         </div>)}
       {s.phase === 'play' && info && (<>
         <div className="hud"><p><span>Score</span><strong data-testid="game-score">{s.score}</strong></p>{s.left !== undefined && <p data-low={s.left <= 10}><span>Time</span><strong>{s.left}</strong></p>}{s.tries && <p className="tries">{s.tries}</p>}<button type="button" className="btn btn-light" onClick={() => emit('leave')}><Icon name="close" size={18} />Leave</button></div>
-        <p key={`${s.note}${s.score}`} className="cheer" role="status">{s.note}</p></>)}
+        <p key={s.said} className="cheer" role="status">{s.note}</p></>)}
       {s.phase === 'over' && info && (
         <div ref={card} className="game-card" role="dialog" aria-modal="true" aria-labelledby="game-h">
           <h2 id="game-h" className="text-4xl">{fmt(s.score, info.unit)}</h2><p className="mt-2 text-xl text-dark">{s.record ? 'Your best so far' : s.best !== undefined ? `Your best is ${fmt(s.best, info.unit)}` : 'Have another go'}</p>{s.note && <p className="mt-1">{s.note}</p>}

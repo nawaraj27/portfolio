@@ -1,4 +1,4 @@
-export type GameState = { phase: 'off' | 'menu' | 'ready' | 'play' | 'over'; id?: string; score: number; left?: number; note?: string; tries?: string; best?: number; record?: boolean }
+export type GameState = { phase: 'off' | 'menu' | 'ready' | 'play' | 'over'; id?: string; score: number; left?: number; note?: string; said?: number; tries?: string; best?: number; record?: boolean }
 /** Tiny typed event bus: the page announces what visitors do, the character decides how to react. */
 export type Events = {
   hello: undefined

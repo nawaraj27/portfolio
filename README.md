@@ -38,7 +38,7 @@ npm test
 | What he does in each section, on click and on scroll | `src/components/world/roles.ts` |
 | Where places are, and how the camera frames them | `src/world3d/map.ts` and `Director.ts` |
 | What happens in each place | `src/world3d/spots/` |
-| The games, and their texts | `src/world3d/games/` and `src/content/games.ts` |
+| The games, and their texts | `src/world3d/games/` and `src/content/games.ts` (notes in `docs/games.md`) |
 | Who the people are, and how they move | `src/world3d/crew.ts` and `Someone.ts` |
 | Land, trees, grass, water, sky, animals | `src/world3d/land.ts`, `sky.ts`, `fauna.ts` |
 | AI agents walkthrough (its text) | `agentNodes` and `agentDemos` in `src/content/portfolio.ts` |
