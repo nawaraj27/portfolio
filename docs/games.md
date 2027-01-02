@@ -1,6 +1,6 @@
 # The ten games: audit, causes, changes, tests
 
-2 January 2027, complete revision. The games, places, characters, colours and controls are the same as before. What changed is how everybody moves, how each game decides what happened, and the sound, levels and endings around it. No code, model, sound or picture was taken from any repository below. They were read for ideas, and the licence is given because several do not allow reuse.
+2 January 2027, complete revision. The games, places, characters, colours and controls are the same as before. What changed is how everybody moves, how each game decides what happened, and the sound, levels and endings around it. No code, model, sound or picture was taken from any repository below. They were read for ideas (see the table below), and the licence is given because several do not allow reuse.
 
 ## Audit
 
@@ -78,32 +78,35 @@ Tests: `tests/quality.spec.ts` (bodies, sounds, levels, pause, endings, keys), `
 
 Downloaded but not read: donmccurdy/three-pathfinding.
 
-## Repositories studied
+## Repositories downloaded and read
 
-| Repository | Commit | Licence | Idea that helped |
-| --- | --- | --- | --- |
-| [YiTaChen/penalty-kick-3d](https://github.com/YiTaChen/penalty-kick-3d) | b5d0424 | none found | Penalty: target, power and curve; reaction and reach by skill; the result decided from what really happened |
-| [SapienzaInteractiveGraphicsCourse/final-project-soccer-dribble](https://github.com/SapienzaInteractiveGraphicsCourse/final-project-soccer-dribble) | d00e7cc | none found | Penalty: predicting where the ball crosses the line. Its random saves were not followed. |
-| [cheapsnack/basicfootball](https://github.com/cheapsnack/basicfootball) | cddad4f | all rights reserved | Penalty: tracking, diving and recovering as states; catch or parry by speed |
-| [DeniSpasovski/mini-games](https://github.com/DeniSpasovski/mini-games) | 60254ab | PolyForm Noncommercial | No football game in it; looked through only |
-| [karoldziadkowiec/PenaltyChallenge](https://github.com/karoldziadkowiec/PenaltyChallenge) | fd17896 | none found | An X3D demonstration without a thinking goalkeeper; nothing used |
-| [mike007jd/vibebasketball](https://github.com/mike007jd/vibebasketball) | 184a5b2 | MIT | Hoops: a basket counts after a complete downward pass |
-| [codenameyau/swish](https://github.com/codenameyau/swish) | 373bf7f | Apache-2.0 | Hoops: nothing used |
-| [MattSurabian/DuckHunt-JS](https://github.com/MattSurabian/DuckHunt-JS) | 5a28db7 | MIT | Targets: distance between targets, growing speed |
-| [littensy/fishing-minigame](https://github.com/littensy/fishing-minigame) | c0423a6 | MIT | Fishing: a fish with changing will, progress that can be lost |
-| [omsingh02/bunny](https://github.com/omsingh02/bunny) | 19f31f4 | MIT | Run: forgiving edges of obstacles, damped lanes |
-| [jakesgordon/javascript-racer](https://github.com/jakesgordon/javascript-racer) | 3e8a060 | MIT | Race: outward pull in bends, drivers that look ahead to overtake |
-| [pmndrs/racing-game](https://github.com/pmndrs/racing-game) | 7816a5d | MIT | Race: boost settings (one file read) |
-| [KonradLinkowski/Stack](https://github.com/KonradLinkowski/Stack) | 4842925 | MIT | Tower: "perfect" relative to the size |
-| [iamkun/tower_game](https://github.com/iamkun/tower_game) | c6fa84a | MIT | Tower: falling under gravity |
-| [jmlascano/flp-game](https://github.com/jmlascano/flp-game) | 2501d7f | MIT | Lights: speed that grows up to a limit |
-| [gamelab/HiddenObject-Blueprint](https://github.com/gamelab/HiddenObject-Blueprint) | c6655bb | none found | Hidden things: a hint that points at one object |
+All sixteen were cloned on 2 January 2027 into a research folder outside this project. Their source was read, not only the README, and none of it was run. Nothing was copied from any of them, also not from those that would allow it: every technique was written again for these games.
 
-Downloaded but not read: juwalbose/ThreeJSEndlessRunner3D and nixsolutions/demo-threejs-hiddenobject. For the treasure hunt no suitable repository was found; its changes come from playing it.
+| Existing game | Repository downloaded | Files inspected | Useful technique identified | Licence checked |
+| --- | --- | --- | --- | --- |
+| Penalty kicks | [YiTaChen/penalty-kick-3d](https://github.com/YiTaChen/penalty-kick-3d) b5d0424 | `src/domain/{keeper,shot,result}.ts`, `src/game/{aim,levels}.ts` | One difficulty number drives reaction, reach and error together. Checked against ours, which already does this | None found: all rights reserved, read only |
+| Penalty kicks | [SapienzaInteractiveGraphicsCourse/final-project-soccer-dribble](https://github.com/SapienzaInteractiveGraphicsCourse/final-project-soccer-dribble) d00e7cc | `src/entities/{GoalKeeper,Ball}.js`, `src/animation-action/GoalKeeperAnimation.js` (part) | Air effect behind a hard shot. Built: a streak of air that grows with the speed of the ball. Its dice-roll saves were not followed | None found: all rights reserved, read only |
+| Penalty kicks | [cheapsnack/basicfootball](https://github.com/cheapsnack/basicfootball) cddad4f | `src/game/logic/ai/goalkeeper.ts`, `src/game/logic/penalties.ts`, `src/components/game/PenaltyShootout.tsx` | The goalkeeper comes off his line to narrow the angle. Built: a step forward during the run-up on medium and hard | "UNLICENSED": all rights reserved, read only |
+| Penalty kicks | [karoldziadkowiec/PenaltyChallenge](https://github.com/karoldziadkowiec/PenaltyChallenge) fd17896 | `script.js` | Nothing useful: the ball slides in a straight line and there is no goalkeeper | None found: all rights reserved, read only |
+| School yard hoops | [mike007jd/vibebasketball](https://github.com/mike007jd/vibebasketball) 184a5b2 | `src/entities/ball.js`, `src/game/{shotTiming,shotOutcome,threePointRules}.js`, part of `src/anim/animator.js` | The "money ball", and a net that holds the ball back. Built: every fifth ball is golden and counts double; the net slows fall and spin | MIT |
+| School yard hoops | [codenameyau/swish](https://github.com/codenameyau/swish) 373bf7f | `app/assets/js/main.js` | Nothing useful: a bouncing ball without a game | Apache-2.0 file, MIT in package.json |
+| Paper plane targets | [MattSurabian/DuckHunt-JS](https://github.com/MattSurabian/DuckHunt-JS) 5a28db7 | `src/modules/{Game,Duck}.js`, `src/data/levels.json` | Waves that ask for all of a group. Built: three targets stand up at once, ten more for all three | MIT |
+| Lake fishing | [littensy/fishing-minigame](https://github.com/littensy/fishing-minigame) c0423a6 | `src/shared/{minigame,stats}.luau`, `src/client/hooks/useMinigame.luau`, `src/client/components/CastMeter.luau`, `src/server/gameplay/*` | Fish that differ in temper and a rare heavy one. Built: quick small ones, strong big ones, and a golden one | MIT |
+| Valley run | [omsingh02/bunny](https://github.com/omsingh02/bunny) 19f31f4 | `assets/scripts/game.js`, `modules/{PhysicsEngine,WorldManager,InputController,AudioSynth}.js` | A combo that lapses, and vibration. Built: full rows of coins are worth 5, 10, 15; phones that can, vibrate in every game | MIT |
+| Ring road race | [jakesgordon/javascript-racer](https://github.com/jakesgordon/javascript-racer) 3e8a060 | `v4.final.html` (movement and traffic), helpers in `common.js` | Outward pull in bends and drivers who look ahead. Checked: ours already has both | MIT |
+| Ring road race | [pmndrs/racing-game](https://github.com/pmndrs/racing-game) 7816a5d | `src/models/vehicle/Vehicle.tsx`, `src/effects/{Skid,Dust}.tsx`, `src/store.ts` | Tyre marks from a fixed pool, and a camera that follows speed. Built: marks when braking or sliding, and a wider view at speed | MIT |
+| Crate tower | [KonradLinkowski/Stack](https://github.com/KonradLinkowski/Stack) 4842925 | `src/{game,moving-tile,fading-tile,perfect-effect,game-camera}.ts` | A flash for a perfect fit. Built: a bright sheet that spreads from the crate, wider with every perfect one in a row | MIT |
+| Crate tower | [iamkun/tower_game](https://github.com/iamkun/tower_game) c6fa84a | `src/{block,hook,line,utils,constant}.js` | The block hangs from a rope and leans. Built: the crate tips with its swing and straightens as it falls | MIT file, ISC in package.json |
+| Catch the lights | [jmlascano/flp-game](https://github.com/jmlascano/flp-game) 2501d7f | `game/main.lua` | Every kind falls at its own speed and has its own clock. Built: golden ones hurry, dark ones drift, and every 15 seconds a shower of five | MIT |
+| Hidden things | [gamelab/HiddenObject-Blueprint](https://github.com/gamelab/HiddenObject-Blueprint) c6655bb | `src/states/play.js`, `src/game.js` | A row of pictures of what is missing, and a hint that makes the thing grow. Both built | No licence file, MIT only in package.json: read only |
+| Treasure hunt, race | [DeniSpasovski/mini-games](https://github.com/DeniSpasovski/mini-games) a42666a | `click-click-connect/sim/{match,deal}.ts` (parts), `rally/physics/{tire,surfaces}.ts` (parts), `rally/game/{autopilot,tyre-marks}.ts` (parts), `kaboom/sim/danger.ts` (part) | Help for somebody who is stuck. Built for the treasure hunt: after cold holes the wind turns a flag towards a chest. Its tyre physics would change the race too much | PolyForm Noncommercial 1.0.0: read only |
+
+Downloaded earlier and not read: juwalbose/ThreeJSEndlessRunner3D and nixsolutions/demo-threejs-hiddenobject.
 
 ## Limits
 
-- Tested in Chrome at computer and phone size. All ten games were also played to the end in Firefox 162 and in WebKitGTK 2.52, which has Safari's engine but is not Safari.
+- The full test run after the sixteen repositories: 122 of 122 passed in Chrome. The ten improvements from them were not repeated in Firefox or WebKit, which played the games before these changes.
+- Tested in Chrome at computer and phone size. Before the improvements from the sixteen repositories, all ten games were also played to the end in Firefox 162 and in WebKitGTK 2.52, which has Safari's engine but is not Safari.
 - Not tested: a real phone, Safari itself, a real graphics card, and so the frame rate. Sound in Firefox could not be checked, because the test computer has no sound device.
 - With reduced motion, or without WebGL, the games are hidden and the page stays complete.
 - Best scores and the sound choice are kept in the visitor's own browser.
